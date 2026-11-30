@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	filippo.io/age v1.3.2
-	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261130201045-a1f37109f4a6
+	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261130220545-eef8487acdbb
 	github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98
 	github.com/golang/protobuf v1.5.4
 	github.com/quic-go/quic-go v0.66.0

@@ -58,8 +58,8 @@ github.com/dgryski/go-metro v0.0.0-20261008173524-5059e0b1da03/go.mod h1:j+Mopvv
 github.com/dgryski/go-sip13 v0.0.0-20181026042036-e10d5fee7954/go.mod h1:vAd38F8PWV+bWy6jNmig1y/TA+kYO4g3RSRF0IAv0no=
 github.com/enfein/mieru/v3 v3.40.0 h1:J4M+g7YWi4eU2rYKPvEE3IdY8VB8Kw4xuybLCf+h6PU=
 github.com/enfein/mieru/v3 v3.40.0/go.mod h1:zJBUCsi5rxyvHM8fjFf+GLaEl4OEjjBXr1s5F6Qd3hM=
-github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261130182049-24f2a185629b h1:kAdfIUayWSVuStWiovncOpZuUSy48E+KZEiQvVtgnKA=
-github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261130182049-24f2a185629b/go.mod h1:7y4oyyACn8gq25f0/6LwDndekQ2NydG9Q6KWtiObSnU=
+github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261130201045-a1f37109f4a6 h1:MeXSdgxBNp+NvV3nkmoGYrTnMLk9pbrKGeUMv3jHbZ0=
+github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261130201045-a1f37109f4a6/go.mod h1:7y4oyyACn8gq25f0/6LwDndekQ2NydG9Q6KWtiObSnU=
 github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98 h1:cAS3lyHLOWyetmtcO6AMTnGTKgqhec5+kjfqHixuh1I=
 github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98/go.mod h1:ObmiKQNMk51Fks7eGBg1scssRkcoCs25W0UHDjeYavk=
 github.com/exclavenetwork/hysteria/core/v2 v2.14.0-1 h1:hgYgRt9co7VUV4NqLZdj0Cn9xR9Vi5GXRkwPPF9bu54=

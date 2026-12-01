@@ -27,11 +27,11 @@ import (
 	"github.com/exclavenetwork/exclave-core/v5/common/session"
 )
 
-func UrlTest(instance *V2RayInstance, inbound string, link string, timeout int32) (int32, error) {
+func UrlTest(instance *V2RayInstance, inbound string, link string, timeout int32, unifiedDelay bool) (int32, error) {
 	transport := &http.Transport{
 		ForceAttemptHTTP2:   true,
 		TLSHandshakeTimeout: time.Duration(timeout) * time.Millisecond,
-		DisableKeepAlives:   true,
+		DisableKeepAlives:   !unifiedDelay,
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			dest, err := net.ParseDestination(fmt.Sprintf("%s:%s", network, addr))
 			if err != nil {
@@ -62,5 +62,16 @@ func UrlTest(instance *V2RayInstance, inbound string, link string, timeout int32
 		return 0, err
 	}
 	resp.Body.Close()
-	return int32(time.Since(start).Milliseconds()), nil
+	t := int32(time.Since(start).Milliseconds())
+	if unifiedDelay {
+		start := time.Now()
+		resp, err := httpClient.Do(req.WithContext(ctx))
+		if err != nil {
+			return t, nil
+		}
+		resp.Body.Close()
+		t1 := int32(time.Since(start).Milliseconds())
+		return min(t, t1), nil
+	}
+	return t, nil
 }

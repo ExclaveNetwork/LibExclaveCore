@@ -3,13 +3,13 @@ module github.com/exclavenetwork/libexclavecore
 go 1.27
 
 require (
-	filippo.io/age v1.3.2
+	filippo.io/age v1.4.0
 	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261204064401-c1af530436bd
 	github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98
 	github.com/golang/protobuf v1.5.4
 	github.com/quic-go/quic-go v0.66.0
-	golang.org/x/crypto v0.59.0
-	golang.org/x/mobile v0.0.0-20261117202452-47699113848a
+	golang.org/x/crypto v0.60.0
+	golang.org/x/mobile v0.0.0-20261202152028-1141fba19917
 	golang.org/x/sys v0.50.0
 	gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c
 )

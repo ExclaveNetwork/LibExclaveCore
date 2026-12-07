@@ -37,7 +37,7 @@ import (
 func gUdpHandler(s *stack.Stack, handler tun.Handler) {
 	s.SetTransportProtocolHandler(udp.ProtocolNumber, func(id stack.TransportEndpointID, buffer *stack.PacketBuffer) bool {
 		// Ref: gVisor pkg/tcpip/transport/udp/endpoint.go HandlePacket
-		udpHdr := header.UDP(buffer.TransportHeader().View().AsSlice())
+		udpHdr := header.UDP(buffer.TransportHeader().Slice())
 		if int(udpHdr.Length()) > buffer.Data().Size()+header.UDPMinimumSize {
 			// Malformed packet.
 			return true
@@ -52,7 +52,9 @@ func gUdpHandler(s *stack.Stack, handler tun.Handler) {
 			Port:    v2rayNet.Port(id.LocalPort),
 			Network: v2rayNet.Network_UDP,
 		}
-		data := buffer.Data().AsRange().ToView().AsSlice()
+		size := buffer.Data().Size()
+		payload := buf.NewWithSize(int32(size))
+		_, _ = buffer.Data().ReadTo(payload, true)
 		packet := &gUdpPacket{
 			s:                   s,
 			id:                  &id,
@@ -65,7 +67,7 @@ func gUdpHandler(s *stack.Stack, handler tun.Handler) {
 			IP:   dst.Address.IP(),
 			Port: int(dst.Port),
 		}
-		handler.NewPacket(src, dst, buf.FromBytes(data), func(bytes []byte, addr *net.UDPAddr) (int, error) {
+		handler.NewPacket(src, dst, payload, func(bytes []byte, addr *net.UDPAddr) (int, error) {
 			if addr == nil {
 				addr = destUdpAddr
 			}

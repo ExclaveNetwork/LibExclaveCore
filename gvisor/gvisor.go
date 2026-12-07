@@ -19,10 +19,9 @@ package gvisor
 
 import (
 	"errors"
-	"io"
 	"math"
 	"os"
-	"time"
+	"sync"
 
 	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/header"
@@ -49,7 +48,7 @@ var _ tun.Tun = (*GVisor)(nil)
 type GVisor struct {
 	endpoint stack.LinkEndpoint
 	stack    *stack.Stack
-	pcapFile *os.File
+	pcap     *pcapFileWrapper
 }
 
 func (t *GVisor) Close() error {
@@ -58,11 +57,8 @@ func (t *GVisor) Close() error {
 	for _, endpoint := range t.stack.CleanupEndpoints() {
 		endpoint.Abort()
 	}
-	if t.pcapFile != nil {
-		go func() {
-			time.Sleep(time.Second)
-			_ = t.pcapFile.Close()
-		}()
+	if t.pcap != nil {
+		t.pcap.close()
 	}
 	return nil
 }
@@ -80,8 +76,10 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 	if err != nil {
 		return nil, err
 	}
+	var pcap *pcapFileWrapper
 	if pcapFile != nil {
-		endpoint, err = sniffer.NewWithWriter(endpoint, &pcapFileWrapper{pcapFile}, math.MaxUint32)
+		pcap = &pcapFileWrapper{file: pcapFile}
+		endpoint, err = sniffer.NewWithWriter(endpoint, pcap, math.MaxUint32)
 		if err != nil {
 			return nil, err
 		}
@@ -189,14 +187,30 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 	return &GVisor{
 		endpoint: endpoint,
 		stack:    s,
-		pcapFile: pcapFile,
+		pcap:     pcap,
 	}, nil
 }
 
 type pcapFileWrapper struct {
-	io.Writer
+	file   *os.File
+	mu      sync.Mutex
+	closed  bool
 }
 
-func (w *pcapFileWrapper) Write(p []byte) (n int, err error) {
-	return w.Writer.Write(p)
+func (f *pcapFileWrapper) Write(p []byte) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.closed {
+		return 0, os.ErrClosed
+	}
+	return f.file.Write(p)
+}
+
+func (f *pcapFileWrapper) close() {
+	go func() {
+		f.mu.Lock()
+		f.closed = true
+		f.mu.Unlock()
+		f.file.Close()
+	}()
 }

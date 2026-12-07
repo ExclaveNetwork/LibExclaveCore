@@ -24,7 +24,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/exclavenetwork/exclave-core/v5/common/buf"
 	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/header"
 	"gvisor.dev/gvisor/pkg/tcpip/link/fdbased"
@@ -38,6 +37,10 @@ import (
 
 	"github.com/exclavenetwork/libexclavecore/tun"
 )
+
+func init() {
+	fdbased.BufConfig = []int{128, 2048, 16384, 65536}
+}
 
 //go:generate go run ../errorgen
 
@@ -121,16 +124,15 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 		},
 	})
 
-	bufSize := buf.Size
 	s.SetTransportProtocolOption(tcp.ProtocolNumber, &tcpip.TCPReceiveBufferSizeRangeOption{
-		Min:     1,
-		Default: bufSize,
-		Max:     bufSize,
+		Min:     tcp.MinBufferSize,
+		Default: tcp.DefaultReceiveBufferSize,
+		Max:     tcp.MaxBufferSize,
 	})
 	s.SetTransportProtocolOption(tcp.ProtocolNumber, &tcpip.TCPSendBufferSizeRangeOption{
-		Min:     1,
-		Default: bufSize,
-		Max:     bufSize,
+		Min:     tcp.MinBufferSize,
+		Default: tcp.DefaultSendBufferSize,
+		Max:     tcp.MaxBufferSize,
 	})
 
 	sOpt := tcpip.TCPSACKEnabled(true)

@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	filippo.io/age v1.4.0
-	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261204064401-c1af530436bd
+	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261208095907-3f56973c7009
 	github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98
 	github.com/golang/protobuf v1.5.4
 	github.com/quic-go/quic-go v0.66.0
@@ -26,9 +26,9 @@ require (
 	github.com/enfein/mieru/v3 v3.40.0 // indirect
 	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-1 // indirect
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-1 // indirect
-	github.com/exclavenetwork/reality v0.0.0-20261203145347-47988b7be32a // indirect
-	github.com/exclavenetwork/sing-juicity v0.3.2 // indirect
-	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261204052412-40af9921949a // indirect
+	github.com/exclavenetwork/reality v0.0.0-20261206163237-660ce9430109 // indirect
+	github.com/exclavenetwork/sing-juicity v0.3.3 // indirect
+	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261207151908-5582c264df46 // indirect
 	github.com/gofrs/uuid/v5 v5.5.1 // indirect
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259 // indirect
 	github.com/google/btree v1.1.3 // indirect
@@ -37,13 +37,6 @@ require (
 	github.com/klauspost/compress v1.20.5 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/lunixbochs/struc v0.0.0-20241101090106-8d528fa2c543 // indirect
-	github.com/metacubex/cpu v0.1.2 // indirect
-	github.com/metacubex/hkdf v0.1.0 // indirect
-	github.com/metacubex/hpke v0.1.0 // indirect
-	github.com/metacubex/jls-quic-go v0.0.0-20260727080412-732f2fc9a34d // indirect
-	github.com/metacubex/jls-tls v0.0.0-20260723084315-67adc0e2f796 // indirect
-	github.com/metacubex/mlkem v0.1.0 // indirect
-	github.com/metacubex/randv2 v0.2.1-0.20260726125100-81aa96a9b1a5 // indirect
 	github.com/metacubex/utls v1.9.0-alpha.1 // indirect
 	github.com/miekg/dns v1.1.74 // indirect
 	github.com/molecule-man/go-brrr v1.3.1 // indirect

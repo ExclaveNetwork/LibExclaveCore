@@ -47,31 +47,42 @@ func (e *linkEndpointWithDiscard) Attach(dispatcher stack.NetworkDispatcher) {
 func (e *linkEndpointWithDiscard) DeliverNetworkPacket(protocol tcpip.NetworkProtocolNumber, pkt *stack.PacketBuffer) {
 	switch protocol {
 	case header.IPv4ProtocolNumber:
-		if e.discardICMP {
-			if b, ok := pkt.Data().PullUp(header.IPv4MinimumSize); ok {
-				if hdr := header.IPv4(b); hdr.TransportProtocol() == header.ICMPv4ProtocolNumber {
-					newError("discarded ICMP to ", hdr.DestinationAddress()).AtInfo().WriteToLog()
-					return
-				}
-			}
+		if !e.discardICMP {
+			break
+		}
+		b, ok := pkt.Data().PullUp(header.IPv4MinimumSize)
+		if !ok {
+			break
+		}
+		hdr := header.IPv4(b)
+		if hdr.TransportProtocol() == header.ICMPv4ProtocolNumber {
+			newError("discarded ICMP to ", hdr.DestinationAddress()).AtInfo().WriteToLog()
+			return
 		}
 	case header.IPv6ProtocolNumber:
 		discardIPv6 := false
 		if e.discardIPv6 != nil {
 			discardIPv6 = e.discardIPv6()
 		}
-		if e.discardICMP || discardIPv6 {
-			if b, ok := pkt.Data().PullUp(header.IPv6MinimumSize); ok {
-				hdr := header.IPv6(b)
-				if e.discardICMP && hdr.TransportProtocol() == header.ICMPv6ProtocolNumber {
-					newError("discarded ICMPv6 to ", hdr.DestinationAddress()).AtInfo().WriteToLog()
-					return
-				}
-				if discardIPv6 {
-					newError("discarded IPv6 to ", hdr.DestinationAddress()).AtInfo().WriteToLog()
-					return
-				}
+		if !e.discardICMP && !discardIPv6 {
+			break
+		}
+		b, ok := pkt.Data().PullUp(header.IPv6MinimumSize)
+		if !ok {
+			if discardIPv6 {
+				newError("discarded IPv6").AtInfo().WriteToLog()
+				return
 			}
+			break
+		}
+		hdr := header.IPv6(b)
+		if e.discardICMP && hdr.TransportProtocol() == header.ICMPv6ProtocolNumber {
+			newError("discarded ICMPv6 to ", hdr.DestinationAddress()).AtInfo().WriteToLog()
+			return
+		}
+		if discardIPv6 {
+			newError("discarded IPv6 to ", hdr.DestinationAddress()).AtInfo().WriteToLog()
+			return
 		}
 	}
 	dispatcher := e.dispatcher

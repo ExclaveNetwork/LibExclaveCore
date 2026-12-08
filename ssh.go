@@ -44,7 +44,7 @@ type SSHPublicKeys struct {
 }
 
 func ParseSSHAuthorizedKeys(authorizedKey []byte) *SSHPublicKeys {
-	var k *SSHPublicKeys
+	k := new(SSHPublicKeys)
 	for len(authorizedKey) > 0 {
 		key, _, _, rest, err := ssh.ParseAuthorizedKey(authorizedKey)
 		if err != nil {

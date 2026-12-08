@@ -22,13 +22,12 @@ package libexclavecore
 import (
 	"context"
 	"net"
-	"os"
+	"syscall"
 
 	"github.com/exclavenetwork/exclave-core/v5/common/errors"
 	v2rayNet "github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/features/dns"
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet"
-	"golang.org/x/sys/unix"
 )
 
 type Protector interface {
@@ -41,6 +40,8 @@ func (n *noopProtector) Protect(_ int32) bool {
 	return true
 }
 
+var errProtectFailed = errors.New("protect failed")
+
 var _ internet.SystemDialer = (*protectedDialer)(nil)
 
 type protectedDialer struct {
@@ -48,12 +49,12 @@ type protectedDialer struct {
 	resolver  func(domain string) ([]net.IP, error)
 }
 
-func (dialer protectedDialer) Dial(ctx context.Context, src v2rayNet.Address, dest v2rayNet.Destination, sockopt *internet.SocketConfig) (net.Conn, error) {
+func (d *protectedDialer) Dial(ctx context.Context, src v2rayNet.Address, dest v2rayNet.Destination, sockopt *internet.SocketConfig) (net.Conn, error) {
 	if dest.Network == v2rayNet.Network_Unknown || dest.Network == v2rayNet.Network_UNIX || dest.Address == nil {
 		return nil, errors.New("invalid destination")
 	}
 	if dest.Address.Family().IsDomain() {
-		ips, err := dialer.resolver(dest.Address.Domain())
+		ips, err := d.resolver(dest.Address.Domain())
 		if err == nil && len(ips) == 0 {
 			err = dns.ErrEmptyResponse
 		}
@@ -62,94 +63,66 @@ func (dialer protectedDialer) Dial(ctx context.Context, src v2rayNet.Address, de
 		}
 		dest.Address = v2rayNet.IPAddress(ips[0])
 	}
-	return dialer.dial(ctx, src, dest, sockopt)
+	return d.dial(ctx, src, dest, sockopt)
 }
 
-func (dialer protectedDialer) dial(ctx context.Context, src v2rayNet.Address, dest v2rayNet.Destination, sockopt *internet.SocketConfig) (net.Conn, error) {
-	_ = ctx // TODO
-	var fd int
-	var err error
-	switch {
-	case dest.Network == v2rayNet.Network_UDP:
-		fd, err = unix.Socket(unix.AF_INET6, unix.SOCK_DGRAM, unix.IPPROTO_UDP)
-	case dest.Address.Family().IsIPv4():
-		fd, err = unix.Socket(unix.AF_INET, unix.SOCK_STREAM, unix.IPPROTO_TCP)
-	default:
-		fd, err = unix.Socket(unix.AF_INET6, unix.SOCK_STREAM, unix.IPPROTO_TCP)
-	}
-	if err != nil {
-		return nil, err
-	}
-	if !dialer.protector.Protect(int32(fd)) {
-		unix.Close(fd)
-		return nil, errors.New("protect failed")
-	}
-	if sockopt != nil {
-		var network string
-		switch dest.Network {
-		case v2rayNet.Network_TCP:
-			switch dest.Address.Family() {
-			case v2rayNet.AddressFamilyIPv4:
-				network = "tcp4"
-			case v2rayNet.AddressFamilyIPv6:
-				network = "tcp6"
-			}
-			internet.ApplySockopt(network, dest.NetAddr(), uintptr(fd), sockopt)
-		case v2rayNet.Network_UDP:
-			if src == nil || src == v2rayNet.AnyIP || src == v2rayNet.AnyIPv6 {
-				src = v2rayNet.AnyIPv6
-			}
-			switch src.Family() {
-			case v2rayNet.AddressFamilyIPv4:
-				network = "udp4"
-			case v2rayNet.AddressFamilyIPv6:
-				network = "udp6"
-			}
-			internet.ApplySockopt(network, net.JoinHostPort(src.IP().String(), "0"), uintptr(fd), sockopt)
-		}
-	}
+func (d *protectedDialer) dial(ctx context.Context, src v2rayNet.Address, dest v2rayNet.Destination, sockopt *internet.SocketConfig) (net.Conn, error) {
 	switch dest.Network {
 	case v2rayNet.Network_TCP:
-		var sockaddr unix.Sockaddr
+		var network string
 		if dest.Address.Family().IsIPv4() {
-			sockaddrInet4 := &unix.SockaddrInet4{
-				Port: int(dest.Port),
-			}
-			copy(sockaddrInet4.Addr[:], dest.Address.IP())
-			sockaddr = sockaddrInet4
+			network = "tcp4"
 		} else {
-			sockaddrInet6 := &unix.SockaddrInet6{
-				Port: int(dest.Port),
-			}
-			copy(sockaddrInet6.Addr[:], dest.Address.IP())
-			sockaddr = sockaddrInet6
+			network = "tcp6"
 		}
-		err = unix.Connect(fd, sockaddr)
+		dialer := &net.Dialer{
+			Control: func(_, _ string, rawConn syscall.RawConn) error {
+				var protectSuccess bool
+				err := rawConn.Control(func(fd uintptr) {
+					protectSuccess = d.protector.Protect(int32(fd))
+					if sockopt != nil {
+						internet.ApplySockopt(network, dest.NetAddr(), fd, sockopt)
+					}
+				})
+				if !protectSuccess {
+					return errProtectFailed
+				}
+				return err
+			},
+		}
+		return dialer.DialContext(ctx, network, dest.NetAddr())
 	case v2rayNet.Network_UDP:
-		err = unix.Bind(fd, &unix.SockaddrInet6{})
-	}
-	if err != nil {
-		unix.Close(fd)
-		return nil, err
-	}
-
-	file := os.NewFile(uintptr(fd), "socket")
-	if file == nil {
-		unix.Close(fd)
-		return nil, errors.New("failed to connect to fd")
-	}
-	defer file.Close()
-
-	switch dest.Network {
-	case v2rayNet.Network_UDP:
-		packetConn, err := net.FilePacketConn(file)
+		if src == nil || src == v2rayNet.AnyIP || src == v2rayNet.AnyIPv6 {
+			src = v2rayNet.AnyIPv6
+		}
+		var network string
+		if dest.Address.Family().IsIPv4() {
+			network = "udp4"
+		} else {
+			network = "udp6"
+		}
+		listener := &net.ListenConfig{
+			Control: func(_, _ string, rawConn syscall.RawConn) error {
+				var protectSuccess bool
+				err := rawConn.Control(func(fd uintptr) {
+					protectSuccess = d.protector.Protect(int32(fd))
+					if sockopt != nil {
+						internet.ApplySockopt(network, net.JoinHostPort(src.IP().String(), "0"), fd, sockopt)
+					}
+				})
+				if !protectSuccess {
+					return errProtectFailed
+				}
+				return err
+			},
+		}
+		packetConn, err := listener.ListenPacket(ctx, network, ":0")
 		if err != nil {
-			unix.Close(fd)
 			return nil, err
 		}
-		destAddr, err := net.ResolveUDPAddr("udp", dest.NetAddr())
+		destAddr, err := net.ResolveUDPAddr(network, dest.NetAddr())
 		if err != nil {
-			unix.Close(fd)
+			packetConn.Close()
 			return nil, err
 		}
 		return &internet.PacketConnWrapper{
@@ -157,11 +130,6 @@ func (dialer protectedDialer) dial(ctx context.Context, src v2rayNet.Address, de
 			Dest: destAddr,
 		}, nil
 	default:
-		conn, err := net.FileConn(file)
-		if err != nil {
-			unix.Close(fd)
-			return nil, err
-		}
-		return conn, nil
+		panic("invalid network")
 	}
 }

@@ -66,6 +66,7 @@ func (dialer protectedDialer) Dial(ctx context.Context, src v2rayNet.Address, de
 }
 
 func (dialer protectedDialer) dial(ctx context.Context, src v2rayNet.Address, dest v2rayNet.Destination, sockopt *internet.SocketConfig) (net.Conn, error) {
+	_ = ctx // TODO
 	var fd int
 	var err error
 	switch {

@@ -18,6 +18,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package libexclavecore
 
 import (
+	"context"
 	"errors"
 
 	"github.com/exclavenetwork/exclave-core/v5/app/observatory"
@@ -33,7 +34,7 @@ func (instance *V2RayInstance) GetObservatoryStatus(tag string) ([]byte, error) 
 	if err != nil {
 		return nil, err
 	}
-	status, err := observer.(extension.Observatory).GetObservation(nil)
+	status, err := observer.(extension.Observatory).GetObservation(context.TODO())
 	if err != nil {
 		return nil, err
 	}

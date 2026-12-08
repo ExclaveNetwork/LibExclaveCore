@@ -1,3 +1,5 @@
+//go:build linux
+
 /*
 Copyright (C) 2022 by nekohasekai <contact-sagernet@sekai.icu>
 

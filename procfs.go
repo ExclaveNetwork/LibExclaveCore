@@ -27,9 +27,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"unsafe"
-
-	"golang.org/x/sys/unix"
 )
 
 var (
@@ -48,9 +47,9 @@ func querySocketUidFromProcFs(ipProto int32, srcIP net.IP, srcPort uint16, dstIP
 	}
 	var path string
 	switch ipProto {
-	case unix.IPPROTO_TCP:
+	case syscall.IPPROTO_TCP:
 		path = "/proc/net/tcp"
-	case unix.IPPROTO_UDP:
+	case syscall.IPPROTO_UDP:
 		path = "/proc/net/udp"
 	}
 	if srcIPv4, dstIPv4 := srcIP.To4(), dstIP.To4(); srcIPv4 != nil && dstIPv4 != nil {
@@ -70,7 +69,7 @@ func querySocketUidFromProcFsInternal(path string, ipProto int32, srcIP net.IP, 
 	binary.BigEndian.PutUint16(dstPortBytes[:], dstPort)
 	dest := hex.EncodeToString(nativeEndianIP(dstIP)) + ":" + hex.EncodeToString(dstPortBytes[:])
 	var zeroAddrs []string
-	if ipProto == unix.IPPROTO_UDP {
+	if ipProto == syscall.IPPROTO_UDP {
 		if len(srcIP) == net.IPv4len {
 			zeroAddrs = append(zeroAddrs, hex.EncodeToString(nativeEndianIP(net.IPv4zero))+":"+hex.EncodeToString(srcPortBytes[:]))
 		} else {

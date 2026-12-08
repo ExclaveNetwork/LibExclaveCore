@@ -28,6 +28,7 @@ import (
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/exclavenetwork/exclave-core/v5/app/proxyman/inbound"
@@ -42,7 +43,6 @@ import (
 	"github.com/exclavenetwork/libexclavecore/gvisor"
 	"github.com/exclavenetwork/libexclavecore/nat"
 	"github.com/exclavenetwork/libexclavecore/tun"
-	"golang.org/x/sys/unix"
 )
 
 var _ tun.Handler = (*Tun2ray)(nil)
@@ -244,7 +244,7 @@ func (t *Tun2ray) NewConnection(source v2rayNet.Destination, destination v2rayNe
 
 	var uid int32
 	if t.dumpUID || t.trafficStats || t.blockedUIDs != nil {
-		u, err := t.uidDumper.DumpUid(unix.IPPROTO_TCP, source.Address.IP().String(), int32(source.Port), destination.Address.IP().String(), int32(destination.Port))
+		u, err := t.uidDumper.DumpUid(syscall.IPPROTO_TCP, source.Address.IP().String(), int32(source.Port), destination.Address.IP().String(), int32(destination.Port))
 		if err != nil {
 			u = -1
 		}
@@ -381,7 +381,7 @@ func (t *Tun2ray) NewPacket(source v2rayNet.Destination, destination v2rayNet.De
 	t.udpTableMu.Unlock()
 
 	if loaded && t.blockedUIDs != nil {
-		uid, err := t.uidDumper.DumpUid(unix.IPPROTO_UDP, source.Address.IP().String(), int32(source.Port), destination.Address.IP().String(), int32(destination.Port))
+		uid, err := t.uidDumper.DumpUid(syscall.IPPROTO_UDP, source.Address.IP().String(), int32(source.Port), destination.Address.IP().String(), int32(destination.Port))
 		if err != nil {
 			uid = -1
 		}
@@ -439,7 +439,7 @@ func (t *Tun2ray) newPacket(queue *writeQueue, source v2rayNet.Destination, dest
 
 	var uid int32
 	if t.dumpUID || t.trafficStats || t.blockedUIDs != nil {
-		u, err := t.uidDumper.DumpUid(unix.IPPROTO_UDP, source.Address.IP().String(), int32(source.Port), destination.Address.IP().String(), int32(destination.Port))
+		u, err := t.uidDumper.DumpUid(syscall.IPPROTO_UDP, source.Address.IP().String(), int32(source.Port), destination.Address.IP().String(), int32(destination.Port))
 		if err != nil {
 			u = -1
 		}

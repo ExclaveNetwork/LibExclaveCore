@@ -1,3 +1,5 @@
+//go:build linux
+
 /*
 Copyright (C) 2021 by nekohasekai <contact-sagernet@sekai.icu>
 
@@ -29,17 +31,17 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-var _ internet.SystemDialer = (*protectedDialer)(nil)
-
 type Protector interface {
 	Protect(fd int32) bool
 }
 
 type noopProtector struct{}
 
-func (n *noopProtector) Protect(int32) bool {
+func (n *noopProtector) Protect(_ int32) bool {
 	return true
 }
+
+var _ internet.SystemDialer = (*protectedDialer)(nil)
 
 type protectedDialer struct {
 	protector Protector

@@ -1,3 +1,5 @@
+//go:build linux
+
 /*
 Copyright (c) 2024 HystericalDragon <HystericalDragons@proton.me>
 
@@ -28,8 +30,8 @@ import (
 )
 
 const (
-	ProtectFailed byte = iota
-	ProtectSuccess
+	protectFailed byte = iota
+	protectSuccess
 )
 
 func getOneFd(socketFd int) (int, error) {
@@ -82,10 +84,10 @@ func protectServer(path string, protector Protector) io.Closer {
 				}
 				defer unix.Close(connFd)
 				if !protector.Protect(int32(recvFd)) {
-					_, _ = conn.Write([]byte{ProtectFailed})
+					_, _ = conn.Write([]byte{protectFailed})
 					return
 				}
-				_, _ = conn.Write([]byte{ProtectSuccess})
+				_, _ = conn.Write([]byte{protectSuccess})
 			}(conn.(*net.UnixConn))
 		}
 	}()
@@ -101,7 +103,7 @@ func protect(path string, fd uintptr) error {
 	if err := unix.Connect(socketFd, &unix.SockaddrUnix{Name: path}); err != nil {
 		return err
 	}
-	msg := []byte{ProtectSuccess}
+	msg := []byte{protectSuccess}
 	if err := unix.Sendmsg(socketFd, msg, unix.UnixRights(int(fd)), nil, 0); err != nil {
 		return err
 	}
@@ -109,7 +111,7 @@ func protect(path string, fd uintptr) error {
 	if err != nil {
 		return err
 	}
-	if n != 1 || msg[0] != ProtectSuccess {
+	if n != 1 || msg[0] != protectSuccess {
 		return errors.New("failed to protect fd")
 	}
 	return nil

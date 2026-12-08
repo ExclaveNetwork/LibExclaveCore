@@ -1,3 +1,5 @@
+//go:build linux
+
 /*
 Copyright (C) 2021 by nekohasekai <contact-sagernet@sekai.icu>
 
@@ -30,8 +32,6 @@ import (
 
 	"github.com/exclavenetwork/libexclavecore/tun"
 )
-
-//go:generate go run ../errorgen
 
 var _ tun.Tun = (*SystemTun)(nil)
 

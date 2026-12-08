@@ -1,3 +1,5 @@
+//go:build linux
+
 /*
 Copyright (C) 2021 by nekohasekai <contact-sagernet@sekai.icu>
 
@@ -41,26 +43,12 @@ func init() {
 	fdbased.BufConfig = []int{128, 2048, 16384, 65536}
 }
 
-//go:generate go run ../errorgen
-
 var _ tun.Tun = (*GVisor)(nil)
 
 type GVisor struct {
 	endpoint stack.LinkEndpoint
 	stack    *stack.Stack
 	pcap     *pcapFileWrapper
-}
-
-func (t *GVisor) Close() error {
-	t.endpoint.Attach(nil)
-	t.stack.Close()
-	for _, endpoint := range t.stack.CleanupEndpoints() {
-		endpoint.Abort()
-	}
-	if t.pcap != nil {
-		t.pcap.close()
-	}
-	return nil
 }
 
 const DefaultNIC tcpip.NICID = 0x01
@@ -191,10 +179,22 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 	}, nil
 }
 
+func (t *GVisor) Close() error {
+	t.endpoint.Attach(nil)
+	t.stack.Close()
+	for _, endpoint := range t.stack.CleanupEndpoints() {
+		endpoint.Abort()
+	}
+	if t.pcap != nil {
+		t.pcap.close()
+	}
+	return nil
+}
+
 type pcapFileWrapper struct {
 	file   *os.File
-	mu      sync.Mutex
-	closed  bool
+	mu     sync.Mutex
+	closed bool
 }
 
 func (f *pcapFileWrapper) Write(p []byte) (int, error) {

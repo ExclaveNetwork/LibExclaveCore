@@ -1,3 +1,5 @@
+//go:build linux
+
 /*
 Copyright (C) 2026  dyhkwong
 

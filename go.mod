@@ -4,12 +4,12 @@ go 1.27
 
 require (
 	filippo.io/age v1.4.0
-	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261209155336-3d42a28bcdae
+	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261210080159-86c52eea6f35
 	github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98
 	github.com/golang/protobuf v1.5.4
 	github.com/quic-go/quic-go v0.66.0
-	golang.org/x/crypto v0.60.0
-	golang.org/x/mobile v0.0.0-20261202152028-1141fba19917
+	golang.org/x/crypto v0.61.0
+	golang.org/x/mobile v0.0.0-20261210021432-8278c22f72ca
 	golang.org/x/sys v0.51.0
 	gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c
 )
@@ -40,7 +40,7 @@ require (
 	github.com/metacubex/utls v1.9.0-alpha.1 // indirect
 	github.com/miekg/dns v1.1.74 // indirect
 	github.com/molecule-man/go-brrr v1.3.1 // indirect
-	github.com/pion/transport/v5 v5.1.6 // indirect
+	github.com/pion/transport/v5 v5.1.7 // indirect
 	github.com/pires/go-proxyproto v0.16.0 // indirect
 	github.com/puzpuzpuz/xsync/v4 v4.5.1 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
@@ -63,8 +63,8 @@ require (
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb // indirect
 	golang.org/x/exp v0.0.0-20250911091902-df9299821621 // indirect
-	golang.org/x/net v0.64.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee // indirect

@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	filippo.io/age v1.4.0
-	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261210080159-86c52eea6f35
+	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261210203914-d1472d596a4c
 	github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98
 	github.com/golang/protobuf v1.5.4
 	github.com/quic-go/quic-go v0.66.0
@@ -26,9 +26,9 @@ require (
 	github.com/enfein/mieru/v3 v3.40.0 // indirect
 	github.com/exclavenetwork/hysteria/core/v2 v2.14.0-2 // indirect
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.0-2 // indirect
-	github.com/exclavenetwork/reality v0.0.0-20261206163237-660ce9430109 // indirect
+	github.com/exclavenetwork/reality v0.0.0-20261210200856-09c10a6f8945 // indirect
 	github.com/exclavenetwork/sing-juicity v0.3.3 // indirect
-	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261207151908-5582c264df46 // indirect
+	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261210203319-0e16fb9af0fd // indirect
 	github.com/gofrs/uuid/v5 v5.5.1 // indirect
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259 // indirect
 	github.com/google/btree v1.1.3 // indirect

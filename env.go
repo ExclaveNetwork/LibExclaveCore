@@ -19,6 +19,8 @@ package libexclavecore
 
 import (
 	"os"
+
+	_ "github.com/exclavenetwork/libexclavecore/env" // DO NOT DELETE
 )
 
 func Setenv(key, value string) error {

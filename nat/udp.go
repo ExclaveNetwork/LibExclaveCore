@@ -22,11 +22,11 @@ package nat
 import (
 	"errors"
 	"net"
+	"net/netip"
 
 	"github.com/exclavenetwork/exclave-core/v5/common/buf"
 	v2rayNet "github.com/exclavenetwork/exclave-core/v5/common/net"
 	"gvisor.dev/gvisor/pkg/buffer"
-	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/checksum"
 	"gvisor.dev/gvisor/pkg/tcpip/header"
 	"gvisor.dev/gvisor/pkg/tcpip/stack"
@@ -58,11 +58,11 @@ func (t *SystemTun) processIPv4UDP(cache *buf.Buffer, ipHdr header.IPv4, hdr hea
 
 	cache.Advance(int32(ipHdrLength + header.UDPMinimumSize))
 	t.handler.NewPacket(source, destination, cache, func(bytes []byte, addr *net.UDPAddr) (int, error) {
-		var newSourceAddress tcpip.Address
+		var newSourceAddress netip.Addr
 		var newSourcePort uint16
 
 		if addr != nil {
-			newSourceAddress = tcpip.AddrFromSlice(addr.IP)
+			newSourceAddress, _ = netip.AddrFromSlice(addr.IP)
 			newSourcePort = uint16(addr.Port)
 		} else {
 			newSourceAddress = destinationAddress
@@ -122,11 +122,11 @@ func (t *SystemTun) processIPv6UDP(cache *buf.Buffer, ipHdr header.IPv6, hdr hea
 
 	cache.Advance(int32(ipHdrLength + header.UDPMinimumSize))
 	t.handler.NewPacket(source, destination, cache, func(bytes []byte, addr *v2rayNet.UDPAddr) (int, error) {
-		var newSourceAddress tcpip.Address
+		var newSourceAddress netip.Addr
 		var newSourcePort uint16
 
 		if addr != nil {
-			newSourceAddress = tcpip.AddrFromSlice(addr.IP)
+			newSourceAddress, _ = netip.AddrFromSlice(addr.IP)
 			newSourcePort = uint16(addr.Port)
 		} else {
 			newSourceAddress = destinationAddress

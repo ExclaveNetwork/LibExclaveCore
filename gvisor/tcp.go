@@ -45,13 +45,13 @@ func gTcpHandler(s *stack.Stack, handler tun.Handler) {
 		}
 		request.Complete(false)
 		src := v2rayNet.Destination{
-			Address: v2rayNet.IPAddress(id.RemoteAddress.AsSlice()),
-			Port:    v2rayNet.Port(id.RemotePort),
+			Address: v2rayNet.IPAddress(id.Remote.Addr().AsSlice()),
+			Port:    v2rayNet.Port(id.Remote.Port()),
 			Network: v2rayNet.Network_TCP,
 		}
 		dst := v2rayNet.Destination{
-			Address: v2rayNet.IPAddress(id.LocalAddress.AsSlice()),
-			Port:    v2rayNet.Port(id.LocalPort),
+			Address: v2rayNet.IPAddress(id.Local.Addr().AsSlice()),
+			Port:    v2rayNet.Port(id.Local.Port()),
 			Network: v2rayNet.Network_TCP,
 		}
 		go handler.NewConnection(src, dst, gTcpConn{endpoint, gonet.NewTCPConn(waitQueue, endpoint)})

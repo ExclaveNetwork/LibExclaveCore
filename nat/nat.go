@@ -139,7 +139,8 @@ func (t *SystemTun) deliverPacket(cache *buf.Buffer, packet []byte) bool {
 		if t.discardIPv6 != nil {
 			discardIPv6 = t.discardIPv6()
 		}
-		switch ipHdr.TransportProtocol() {
+		transportProtocol, _ := ipHdr.TryParseTransportProtocol()
+		switch transportProtocol {
 		case header.TCPProtocolNumber:
 			if discardIPv6 {
 				newError("discarded IPv6 to ", ipHdr.DestinationAddress()).AtInfo().WriteToLog()
@@ -154,11 +155,20 @@ func (t *SystemTun) deliverPacket(cache *buf.Buffer, packet []byte) bool {
 			t.processIPv6UDP(cache, ipHdr, ipHdr.Payload())
 			return true
 		case header.ICMPv6ProtocolNumber:
-			if discardIPv6 || t.discardICMP {
+			if t.discardICMP {
 				newError("discarded ICMPv6 to ", ipHdr.DestinationAddress()).AtInfo().WriteToLog()
 				return false
 			}
+			if discardIPv6 {
+				newError("discarded IPv6 to ", ipHdr.DestinationAddress()).AtInfo().WriteToLog()
+				return false
+			}
 			t.processICMPv6(ipHdr, ipHdr.Payload())
+		default:
+			if discardIPv6 {
+				newError("discarded IPv6").AtInfo().WriteToLog()
+				return false
+			}
 		}
 	}
 	return false

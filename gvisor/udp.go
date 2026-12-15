@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"math"
 	"net"
+	"net/netip"
 
 	"github.com/exclavenetwork/exclave-core/v5/common/buf"
 	v2rayNet "github.com/exclavenetwork/exclave-core/v5/common/net"
@@ -45,13 +46,13 @@ func gUdpHandler(s *stack.Stack, handler tun.Handler) {
 			return true
 		}
 		src := v2rayNet.Destination{
-			Address: v2rayNet.IPAddress(id.RemoteAddress.AsSlice()),
-			Port:    v2rayNet.Port(id.RemotePort),
+			Address: v2rayNet.IPAddress(id.Remote.Addr().AsSlice()),
+			Port:    v2rayNet.Port(id.Remote.Port()),
 			Network: v2rayNet.Network_UDP,
 		}
 		dst := v2rayNet.Destination{
-			Address: v2rayNet.IPAddress(id.LocalAddress.AsSlice()),
-			Port:    v2rayNet.Port(id.LocalPort),
+			Address: v2rayNet.IPAddress(id.Local.Addr().AsSlice()),
+			Port:    v2rayNet.Port(id.Local.Port()),
 			Network: v2rayNet.Network_UDP,
 		}
 		size := buffer.Data().Size()
@@ -83,8 +84,8 @@ type gUdpPacket struct {
 	s                   *stack.Stack
 	id                  *stack.TransportEndpointID
 	nicID               tcpip.NICID
-	sourceAddress       tcpip.Address
-	destinationAdddress tcpip.Address
+	sourceAddress       netip.Addr
+	destinationAdddress netip.Addr
 	netProto            tcpip.NetworkProtocolNumber
 }
 
@@ -96,15 +97,15 @@ func (p *gUdpPacket) WriteBack(b []byte, addr *net.UDPAddr) (int, error) {
 	}
 
 	var (
-		localAddress tcpip.Address
+		localAddress netip.Addr
 		localPort    uint16
 	)
 
 	if addr == nil {
 		localAddress = p.destinationAdddress
-		localPort = p.id.LocalPort
+		localPort = p.id.Local.Port()
 	} else {
-		localAddress = tcpip.AddrFromSlice(addr.IP)
+		localAddress, _ = netip.AddrFromSlice(addr.IP)
 		localPort = uint16(addr.Port)
 	}
 
@@ -115,7 +116,7 @@ func (p *gUdpPacket) WriteBack(b []byte, addr *net.UDPAddr) (int, error) {
 	defer route.Release()
 
 	data := buffer.MakeWithView(v)
-	if err = gSendUDP(route, data, localPort, p.id.RemotePort); err != nil {
+	if err = gSendUDP(route, data, localPort, p.id.Remote.Port()); err != nil {
 		return 0, fmt.Errorf("%v", err)
 	}
 	return len(b), nil

@@ -129,10 +129,10 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 
 	gTcpHandler(s, handler)
 	gUdpHandler(s, handler)
-	// Uncomment if we have to upgrade gvisor one day.
-	/*s.SetTransportProtocolHandler(icmp.ProtocolNumber4, func(id stack.TransportEndpointID, pkt *stack.PacketBuffer) bool {
+
+	s.SetTransportProtocolHandler(icmp.ProtocolNumber4, func(id stack.TransportEndpointID, pkt *stack.PacketBuffer) bool {
 		// workaround https://github.com/google/gvisor/commit/868dfbce4fd59f03145e2bc5ac0b585917c371fa
-		// This change makes it impossible to restore the old promiscuous mode behavior without reimplementing ICMP in a custom handler.
+		// This change makes it impossible to restore the old behavior without reimplementing ICMP in a custom handler.
 		hdr := header.ICMPv4(pkt.TransportHeader().Slice())
 		if hdr.Type() != header.ICMPv4Echo {
 			return false
@@ -153,7 +153,7 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 			return false
 		}
 		return true
-	})*/
+	})
 
 	if discardIPv6 != nil || discardICMP {
 		endpoint = &linkEndpointWithDiscard{

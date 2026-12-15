@@ -27,7 +27,6 @@ import (
 	"time"
 
 	v2rayNet "github.com/exclavenetwork/exclave-core/v5/common/net"
-	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/checksum"
 	"gvisor.dev/gvisor/pkg/tcpip/header"
 )
@@ -143,15 +142,15 @@ func (t *tcpForwarder) processIPv4(ipHdr header.IPv4, tcpHdr header.TCP) {
 			newError("session not found with port: ", destination.Port()).AtError().WriteToLog()
 			return
 		}
-		ipHdr.SetSourceAddress(tcpip.AddrFromSlice(session.destination.Addr().AsSlice()))
+		ipHdr.SetSourceAddress(session.destination.Addr())
 		tcpHdr.SetSourcePort(session.destination.Port())
-		ipHdr.SetDestinationAddress(tcpip.AddrFromSlice(session.source.Addr().AsSlice()))
+		ipHdr.SetDestinationAddress(session.source.Addr())
 		tcpHdr.SetDestinationPort(session.source.Port())
 	} else {
 		port := t.tcpNAT.Lookup(source, destination)
-		ipHdr.SetSourceAddress(tcpip.AddrFrom4(t.addr4Next.As4()))
+		ipHdr.SetSourceAddress(t.addr4Next)
 		tcpHdr.SetSourcePort(port)
-		ipHdr.SetDestinationAddress(tcpip.AddrFrom4(t.addr4.As4()))
+		ipHdr.SetDestinationAddress(t.addr4)
 		tcpHdr.SetDestinationPort(t.port)
 	}
 
@@ -176,15 +175,15 @@ func (t *tcpForwarder) processIPv6(ipHdr header.IPv6, tcpHdr header.TCP) {
 			newError("session not found with port: ", destination.Port()).AtError().WriteToLog()
 			return
 		}
-		ipHdr.SetSourceAddress(tcpip.AddrFromSlice(session.destination.Addr().AsSlice()))
+		ipHdr.SetSourceAddress(session.destination.Addr())
 		tcpHdr.SetSourcePort(session.destination.Port())
-		ipHdr.SetDestinationAddress(tcpip.AddrFromSlice(session.source.Addr().AsSlice()))
+		ipHdr.SetDestinationAddress(session.source.Addr())
 		tcpHdr.SetDestinationPort(session.source.Port())
 	} else {
 		port := t.tcpNAT.Lookup(source, destination)
-		ipHdr.SetSourceAddress(tcpip.AddrFrom16(t.addr6Next.As16()))
+		ipHdr.SetSourceAddress(t.addr6Next)
 		tcpHdr.SetSourcePort(port)
-		ipHdr.SetDestinationAddress(tcpip.AddrFrom16(t.addr6.As16()))
+		ipHdr.SetDestinationAddress(t.addr6)
 		tcpHdr.SetDestinationPort(t.port)
 	}
 

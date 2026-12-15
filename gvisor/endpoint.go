@@ -78,7 +78,8 @@ func (e *linkEndpointWithDiscard) DeliverNetworkPacket(protocol tcpip.NetworkPro
 			break
 		}
 		hdr := header.IPv6(b)
-		if e.discardICMP && hdr.TransportProtocol() == header.ICMPv6ProtocolNumber {
+		transportProtocol, _ := hdr.TryParseTransportProtocol()
+		if e.discardICMP && transportProtocol == header.ICMPv6ProtocolNumber {
 			newError("discarded ICMPv6 to ", hdr.DestinationAddress()).AtInfo().WriteToLog()
 			return
 		}

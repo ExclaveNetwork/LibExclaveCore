@@ -29,8 +29,8 @@ import (
 	"github.com/exclavenetwork/libexclavecore/clash/common/pool"
 )
 
-// HTTPObfs is shadowsocks http simple-obfs implementation
-type HTTPObfs struct {
+// httpObfs is shadowsocks http simple-obfs implementation
+type httpObfs struct {
 	net.Conn
 	host          string
 	port          string
@@ -40,7 +40,7 @@ type HTTPObfs struct {
 	firstResponse bool
 }
 
-func (ho *HTTPObfs) Read(b []byte) (int, error) {
+func (ho *httpObfs) Read(b []byte) (int, error) {
 	if ho.buf != nil {
 		n := copy(b, ho.buf[ho.offset:])
 		ho.offset += n
@@ -77,7 +77,7 @@ func (ho *HTTPObfs) Read(b []byte) (int, error) {
 	return ho.Conn.Read(b)
 }
 
-func (ho *HTTPObfs) Write(b []byte) (int, error) {
+func (ho *httpObfs) Write(b []byte) (int, error) {
 	if ho.firstRequest {
 		randBytes := make([]byte, 16)
 		rand.Read(randBytes)
@@ -101,7 +101,7 @@ func (ho *HTTPObfs) Write(b []byte) (int, error) {
 
 // NewHTTPObfs return a HTTPObfs
 func NewHTTPObfs(conn net.Conn, host string, port string) net.Conn {
-	return &HTTPObfs{
+	return &httpObfs{
 		Conn:          conn,
 		firstRequest:  true,
 		firstResponse: true,

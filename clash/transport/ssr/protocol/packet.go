@@ -22,12 +22,12 @@ import (
 	"github.com/exclavenetwork/libexclavecore/clash/common/pool"
 )
 
-type PacketConn struct {
+type packetConn struct {
 	net.PacketConn
 	Protocol
 }
 
-func (c *PacketConn) WriteTo(b []byte, addr net.Addr) (int, error) {
+func (c *packetConn) WriteTo(b []byte, addr net.Addr) (int, error) {
 	buf := pool.GetBuffer()
 	defer pool.PutBuffer(buf)
 	err := c.EncodePacket(buf, b)
@@ -38,7 +38,7 @@ func (c *PacketConn) WriteTo(b []byte, addr net.Addr) (int, error) {
 	return len(b), err
 }
 
-func (c *PacketConn) ReadFrom(b []byte) (int, net.Addr, error) {
+func (c *packetConn) ReadFrom(b []byte) (int, net.Addr, error) {
 	n, addr, err := c.PacketConn.ReadFrom(b)
 	if err != nil {
 		return n, addr, err

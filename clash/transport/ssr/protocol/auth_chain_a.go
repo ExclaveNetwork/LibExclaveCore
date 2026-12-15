@@ -94,7 +94,7 @@ func (a *authChainA) StreamConn(c net.Conn, iv []byte) net.Conn {
 	}
 	p.iv = iv
 	p.randDataLength = p.getRandLength
-	return &Conn{Conn: c, Protocol: p}
+	return &conn{Conn: c, Protocol: p}
 }
 
 func (a *authChainA) PacketConn(c net.PacketConn) net.PacketConn {
@@ -103,7 +103,7 @@ func (a *authChainA) PacketConn(c net.PacketConn) net.PacketConn {
 		salt:     a.salt,
 		userData: a.userData,
 	}
-	return &PacketConn{PacketConn: c, Protocol: p}
+	return &packetConn{PacketConn: c, Protocol: p}
 }
 
 func (a *authChainA) Decode(dst, src *bytes.Buffer) error {

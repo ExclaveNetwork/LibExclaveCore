@@ -43,17 +43,17 @@ func init() {
 	fdbased.BufConfig = []int{128, 2048, 16384, 65536}
 }
 
-var _ tun.Tun = (*GVisor)(nil)
+var _ tun.Tun = (*gVisor)(nil)
 
-type GVisor struct {
+type gVisor struct {
 	endpoint stack.LinkEndpoint
 	stack    *stack.Stack
 	pcap     *pcapFileWrapper
 }
 
-const DefaultNIC tcpip.NICID = 0x01
+const defaultNIC tcpip.NICID = 0x01
 
-func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, discardICMP bool, discardIPv6 func() bool) (*GVisor, error) {
+func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, discardICMP bool, discardIPv6 func() bool) (*gVisor, error) {
 	var endpoint stack.LinkEndpoint
 	var err error
 	endpoint, err = fdbased.New(&fdbased.Options{
@@ -102,11 +102,11 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 	s.SetRouteTable([]tcpip.Route{
 		{
 			Destination: header.IPv4EmptySubnet,
-			NIC:         DefaultNIC,
+			NIC:         defaultNIC,
 		},
 		{
 			Destination: header.IPv6EmptySubnet,
-			NIC:         DefaultNIC,
+			NIC:         defaultNIC,
 		},
 	})
 
@@ -163,23 +163,23 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 		}
 	}
 
-	if err := s.CreateNIC(DefaultNIC, endpoint); err != nil {
+	if err := s.CreateNIC(defaultNIC, endpoint); err != nil {
 		return nil, errors.New(err.String())
 	}
-	if err := s.SetSpoofing(DefaultNIC, true); err != nil {
+	if err := s.SetSpoofing(defaultNIC, true); err != nil {
 		return nil, errors.New(err.String())
 	}
-	if err := s.SetPromiscuousMode(DefaultNIC, true); err != nil {
+	if err := s.SetPromiscuousMode(defaultNIC, true); err != nil {
 		return nil, errors.New(err.String())
 	}
-	return &GVisor{
+	return &gVisor{
 		endpoint: endpoint,
 		stack:    s,
 		pcap:     pcap,
 	}, nil
 }
 
-func (t *GVisor) Close() error {
+func (t *gVisor) Close() error {
 	t.endpoint.Attach(nil)
 	t.stack.Close()
 	for _, endpoint := range t.stack.CleanupEndpoints() {

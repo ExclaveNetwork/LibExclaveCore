@@ -94,7 +94,7 @@ func (a *authAES128) StreamConn(c net.Conn, iv []byte) net.Conn {
 		recvID:             1,
 	}
 	p.iv = iv
-	return &Conn{Conn: c, Protocol: p}
+	return &conn{Conn: c, Protocol: p}
 }
 
 func (a *authAES128) PacketConn(c net.PacketConn) net.PacketConn {
@@ -103,7 +103,7 @@ func (a *authAES128) PacketConn(c net.PacketConn) net.PacketConn {
 		authAES128Function: a.authAES128Function,
 		userData:           a.userData,
 	}
-	return &PacketConn{PacketConn: c, Protocol: p}
+	return &packetConn{PacketConn: c, Protocol: p}
 }
 
 func (a *authAES128) Decode(dst, src *bytes.Buffer) error {

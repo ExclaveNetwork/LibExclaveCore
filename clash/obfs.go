@@ -23,7 +23,7 @@ import (
 	"github.com/exclavenetwork/exclave-core/v5/proxy/sip003"
 	"github.com/exclavenetwork/exclave-core/v5/proxy/sip003/self"
 
-	"github.com/exclavenetwork/libexclavecore/clash/transport/simple-obfs"
+	obfs "github.com/exclavenetwork/libexclavecore/clash/transport/simple-obfs"
 )
 
 var (

@@ -19,39 +19,36 @@ package libexclavecore
 
 import (
 	"net"
-	"sync"
 	"sync/atomic"
 )
 
 type AppStats struct {
 	Uid          int32
-	TcpConn      int32
-	UdpConn      int32
-	TcpConnTotal int32
-	UdpConnTotal int32
+	TcpConn      int64
+	UdpConn      int64
+	TcpConnTotal int64
+	UdpConnTotal int64
 
 	Uplink        int64
 	Downlink      int64
 	UplinkTotal   int64
 	DownlinkTotal int64
 
-	DeactivateAt int32
+	DeactivateAt int64
 }
 
 type appStats struct {
-	sync.Mutex
+	tcpConn      atomic.Int64
+	udpConn      atomic.Int64
+	tcpConnTotal atomic.Int64
+	udpConnTotal atomic.Int64
 
-	tcpConn      int32
-	udpConn      int32
-	tcpConnTotal uint32
-	udpConnTotal uint32
+	uplink        atomic.Int64
+	downlink      atomic.Int64
+	uplinkTotal   atomic.Int64
+	downlinkTotal atomic.Int64
 
-	uplink        uint64
-	downlink      uint64
-	uplinkTotal   uint64
-	downlinkTotal uint64
-
-	deactivateAt int64
+	deactivateAt atomic.Int64
 }
 
 type TrafficListener interface {
@@ -68,7 +65,7 @@ func (t *Tun2ray) ResetAppTraffics() {
 	}
 
 	var toDel []int32
-	t.appStats.Range(func(key, value interface{}) bool {
+	t.appStats.Range(func(key, value any) bool {
 		uid := key.(int32)
 		toDel = append(toDel, uid)
 		return true
@@ -85,27 +82,27 @@ func (t *Tun2ray) ReadAppTraffics(listener TrafficListener) error {
 
 	var stats []*AppStats
 
-	t.appStats.Range(func(key, value interface{}) bool {
+	t.appStats.Range(func(key, value any) bool {
 		uid := key.(int32)
 		stat := value.(*appStats)
 		export := &AppStats{
 			Uid:          uid,
-			TcpConn:      stat.tcpConn,
-			UdpConn:      stat.udpConn,
-			TcpConnTotal: int32(stat.tcpConnTotal),
-			UdpConnTotal: int32(stat.udpConnTotal),
-			DeactivateAt: int32(stat.deactivateAt),
+			TcpConn:      stat.tcpConn.Load(),
+			UdpConn:      stat.udpConn.Load(),
+			TcpConnTotal: stat.tcpConnTotal.Load(),
+			UdpConnTotal: stat.udpConnTotal.Load(),
+			DeactivateAt: stat.deactivateAt.Load(),
 		}
 
-		uplink := atomic.SwapUint64(&stat.uplink, 0)
-		uplinkTotal := atomic.AddUint64(&stat.uplinkTotal, uplink)
-		export.Uplink = int64(uplink)
-		export.UplinkTotal = int64(uplinkTotal)
+		uplink := stat.uplink.Swap(0)
+		uplinkTotal := stat.uplinkTotal.Add(uplink)
+		export.Uplink = uplink
+		export.UplinkTotal = uplinkTotal
 
-		downlink := atomic.SwapUint64(&stat.downlink, 0)
-		downlinkTotal := atomic.AddUint64(&stat.downlinkTotal, downlink)
-		export.Downlink = int64(downlink)
-		export.DownlinkTotal = int64(downlinkTotal)
+		downlink := stat.downlink.Swap(0)
+		downlinkTotal := stat.downlinkTotal.Add(downlink)
+		export.Downlink = downlink
+		export.DownlinkTotal = downlinkTotal
 
 		stats = append(stats, export)
 		return true
@@ -120,44 +117,44 @@ func (t *Tun2ray) ReadAppTraffics(listener TrafficListener) error {
 
 type statsConn struct {
 	net.Conn
-	uplink   *uint64
-	downlink *uint64
+	uplink   *atomic.Int64
+	downlink *atomic.Int64
 }
 
-func (c *statsConn) Read(b []byte) (n int, err error) {
-	n, err = c.Conn.Read(b)
+func (c *statsConn) Read(b []byte) (int, error) {
+	n, err := c.Conn.Read(b)
 	if err == nil {
-		atomic.AddUint64(c.uplink, uint64(n))
+		c.uplink.Add(int64(n))
 	}
-	return
+	return n, err
 }
 
-func (c *statsConn) Write(b []byte) (n int, err error) {
-	n, err = c.Conn.Write(b)
+func (c *statsConn) Write(b []byte) (int, error) {
+	n, err := c.Conn.Write(b)
 	if err == nil {
-		atomic.AddUint64(c.downlink, uint64(n))
+		c.downlink.Add(int64(n))
 	}
-	return
+	return n, err
 }
 
 type statsPacketConn struct {
 	net.PacketConn
-	uplink   *uint64
-	downlink *uint64
+	uplink   *atomic.Int64
+	downlink *atomic.Int64
 }
 
-func (c *statsPacketConn) ReadFrom(p []byte) (n int, addr net.Addr, err error) {
-	n, addr, err = c.PacketConn.ReadFrom(p)
+func (c *statsPacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
+	n, addr, err := c.PacketConn.ReadFrom(p)
 	if err == nil {
-		atomic.AddUint64(c.downlink, uint64(n))
+		c.downlink.Add(int64(n))
 	}
-	return
+	return n, addr, err
 }
 
-func (c *statsPacketConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
-	n, err = c.PacketConn.WriteTo(p, addr)
+func (c *statsPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
+	n, err := c.PacketConn.WriteTo(p, addr)
 	if err == nil {
-		atomic.AddUint64(c.uplink, uint64(n))
+		c.uplink.Add(int64(n))
 	}
-	return
+	return n, err
 }

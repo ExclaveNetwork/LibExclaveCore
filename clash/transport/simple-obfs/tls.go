@@ -31,8 +31,8 @@ const (
 	chunkSize = 1 << 14 // 2 ** 14 == 16 * 1024
 )
 
-// TLSObfs is shadowsocks tls simple-obfs implementation
-type TLSObfs struct {
+// tlsObfs is shadowsocks tls simple-obfs implementation
+type tlsObfs struct {
 	net.Conn
 	server        string
 	remain        int
@@ -40,7 +40,7 @@ type TLSObfs struct {
 	firstResponse bool
 }
 
-func (to *TLSObfs) read(b []byte, discardN int) (int, error) {
+func (to *tlsObfs) read(b []byte, discardN int) (int, error) {
 	buf := pool.Get(discardN)
 	_, err := io.ReadFull(to.Conn, buf)
 	pool.Put(buf)
@@ -67,12 +67,9 @@ func (to *TLSObfs) read(b []byte, discardN int) (int, error) {
 	return io.ReadFull(to.Conn, b[:length])
 }
 
-func (to *TLSObfs) Read(b []byte) (int, error) {
+func (to *tlsObfs) Read(b []byte) (int, error) {
 	if to.remain > 0 {
-		length := to.remain
-		if length > len(b) {
-			length = len(b)
-		}
+		length := min(to.remain, len(b))
 
 		n, err := io.ReadFull(to.Conn, b[:length])
 		to.remain -= n
@@ -91,13 +88,10 @@ func (to *TLSObfs) Read(b []byte) (int, error) {
 	return to.read(b, 3)
 }
 
-func (to *TLSObfs) Write(b []byte) (int, error) {
+func (to *tlsObfs) Write(b []byte) (int, error) {
 	length := len(b)
 	for i := 0; i < length; i += chunkSize {
-		end := i + chunkSize
-		if end > length {
-			end = length
-		}
+		end := min(i+chunkSize, length)
 
 		n, err := to.write(b[i:end])
 		if err != nil {
@@ -107,7 +101,7 @@ func (to *TLSObfs) Write(b []byte) (int, error) {
 	return length, nil
 }
 
-func (to *TLSObfs) write(b []byte) (int, error) {
+func (to *tlsObfs) write(b []byte) (int, error) {
 	if to.firstRequest {
 		helloMsg := makeClientHelloMsg(b, to.server)
 		_, err := to.Conn.Write(helloMsg)
@@ -126,7 +120,7 @@ func (to *TLSObfs) write(b []byte) (int, error) {
 
 // NewTLSObfs return a SimpleObfs
 func NewTLSObfs(conn net.Conn, server string) net.Conn {
-	return &TLSObfs{
+	return &tlsObfs{
 		Conn:          conn,
 		server:        server,
 		firstRequest:  true,

@@ -25,15 +25,15 @@ import (
 	"github.com/exclavenetwork/libexclavecore/tun"
 )
 
-var _ tun.Tun = (*GVisor)(nil)
+var _ tun.Tun = (*gVisor)(nil)
 
-type GVisor struct {
+type gVisor struct {
 }
 
-func New(_, _ int32, _ tun.Handler, _ *os.File, _, _ bool, _ func() bool) (*GVisor, error) {
+func New(_, _ int32, _ tun.Handler, _ *os.File, _, _ bool, _ func() bool) (*gVisor, error) {
 	panic("unsupported os")
 }
 
-func (t *GVisor) Close() error {
+func (t *gVisor) Close() error {
 	panic("unsupported os")
 }

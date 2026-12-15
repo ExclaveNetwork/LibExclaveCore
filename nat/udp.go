@@ -32,7 +32,7 @@ import (
 	"gvisor.dev/gvisor/pkg/tcpip/stack"
 )
 
-func (t *SystemTun) processIPv4UDP(cache *buf.Buffer, ipHdr header.IPv4, hdr header.UDP) {
+func (t *systemTun) processIPv4UDP(cache *buf.Buffer, ipHdr header.IPv4, hdr header.UDP) {
 	sourceAddress := ipHdr.SourceAddress()
 	destinationAddress := ipHdr.DestinationAddress()
 	sourcePort := hdr.SourcePort()
@@ -96,7 +96,7 @@ func (t *SystemTun) processIPv4UDP(cache *buf.Buffer, ipHdr header.IPv4, hdr hea
 	})
 }
 
-func (t *SystemTun) processIPv6UDP(cache *buf.Buffer, ipHdr header.IPv6, hdr header.UDP) {
+func (t *systemTun) processIPv6UDP(cache *buf.Buffer, ipHdr header.IPv6, hdr header.UDP) {
 	sourceAddress := ipHdr.SourceAddress()
 	destinationAddress := ipHdr.DestinationAddress()
 	sourcePort := hdr.SourcePort()

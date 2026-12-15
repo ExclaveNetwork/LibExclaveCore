@@ -6,6 +6,6 @@ import (
 
 type errPathObjHolder struct{}
 
-func newError(values ...interface{}) *errors.Error {
+func newError(values ...any) *errors.Error {
 	return errors.New(values...).WithPathObj(errPathObjHolder{})
 }

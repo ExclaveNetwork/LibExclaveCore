@@ -32,7 +32,7 @@ import (
 )
 
 type tcpForwarder struct {
-	tun       *SystemTun
+	tun       *systemTun
 	addr4     netip.Addr
 	addr4Next netip.Addr
 	addr6     netip.Addr
@@ -43,7 +43,7 @@ type tcpForwarder struct {
 	cancel    context.CancelFunc
 }
 
-func newTCPForwarder(tun *SystemTun) (*tcpForwarder, error) {
+func newTCPForwarder(tun *systemTun) (*tcpForwarder, error) {
 	if !tun.addr4.Next().IsValid() || !tun.addr6.Next().IsValid() {
 		return nil, newError("tun cidr not large enough")
 	}

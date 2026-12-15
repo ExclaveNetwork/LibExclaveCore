@@ -27,7 +27,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"sync"
-	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -38,11 +37,15 @@ import (
 	"github.com/exclavenetwork/exclave-core/v5/common/session"
 	"github.com/exclavenetwork/exclave-core/v5/common/task"
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet"
-	"github.com/exclavenetwork/libexclavecore/common"
 	"github.com/exclavenetwork/libexclavecore/errors"
 	"github.com/exclavenetwork/libexclavecore/gvisor"
 	"github.com/exclavenetwork/libexclavecore/nat"
 	"github.com/exclavenetwork/libexclavecore/tun"
+)
+
+const (
+	tunImplementationGVisor = iota
+	tunImplementationSystem
 )
 
 var _ tun.Handler = (*Tun2ray)(nil)
@@ -152,7 +155,7 @@ func NewTun2ray(config *TunConfig) (*Tun2ray, error) {
 
 	var err error
 	switch config.Implementation {
-	case common.TunImplementationGVisor:
+	case tunImplementationGVisor:
 		var pcapFile *os.File
 		if config.PCap {
 			timestamp := time.Now().Unix()
@@ -167,7 +170,7 @@ func NewTun2ray(config *TunConfig) (*Tun2ray, error) {
 			}
 		}
 		t.dev, err = gvisor.New(config.FileDescriptor, config.MTU, t, pcapFile, config.EnableIPv6, config.DiscardICMP, discardIPv6Func)
-	case common.TunImplementationSystem:
+	case tunImplementationSystem:
 		t.dev, err = nat.New(config.FileDescriptor, config.MTU, t, t.addr4, t.addr6, config.EnableIPv6, config.DiscardICMP, discardIPv6Func)
 	}
 	if err != nil {
@@ -204,7 +207,7 @@ func NewTun2ray(config *TunConfig) (*Tun2ray, error) {
 
 func (t *Tun2ray) Close() error {
 	internet.UseAlternativeSystemDialer(nil)
-	common.CloseIgnore(t.dev)
+	t.dev.Close()
 	t.connectionsLock.Lock()
 	for item := t.connections.Front(); item != nil; item = item.Next() {
 		cancel := item.Value.(context.CancelFunc)
@@ -311,12 +314,12 @@ func (t *Tun2ray) NewConnection(source v2rayNet.Destination, destination v2rayNe
 				cond.Broadcast()
 			}
 		}
-		atomic.AddInt32(&stats.tcpConn, 1)
-		atomic.AddUint32(&stats.tcpConnTotal, 1)
-		atomic.StoreInt64(&stats.deactivateAt, 0)
+		stats.tcpConn.Add(1)
+		stats.tcpConnTotal.Add(1)
+		stats.deactivateAt.Store(0)
 		defer func() {
-			if atomic.AddInt32(&stats.tcpConn, -1)+atomic.LoadInt32(&stats.udpConn) == 0 {
-				atomic.StoreInt64(&stats.deactivateAt, time.Now().Unix())
+			if stats.tcpConn.Add(-1)+stats.udpConn.Load() == 0 {
+				stats.deactivateAt.Store(time.Now().Unix())
 			}
 		}()
 		conn = &statsConn{conn, &stats.uplink, &stats.downlink}
@@ -340,7 +343,6 @@ func (t *Tun2ray) NewConnection(source v2rayNet.Destination, destination v2rayNe
 		conn.Close()
 		return
 	}
-	defer common.CloseIgnore(proxyConn)
 	_ = task.Run(ctx, func() error {
 		_ = buf.Copy(buf.NewReader(conn), buf.NewWriter(proxyConn))
 		return io.EOF
@@ -352,7 +354,8 @@ func (t *Tun2ray) NewConnection(source v2rayNet.Destination, destination v2rayNe
 	t.connectionsLock.Lock()
 	t.connections.Remove(elem)
 	t.connectionsLock.Unlock()
-	common.CloseIgnore(conn)
+	conn.Close()
+	proxyConn.Close()
 }
 
 type packet struct {
@@ -531,12 +534,12 @@ func (t *Tun2ray) newPacket(queue *writeQueue, source v2rayNet.Destination, dest
 				cond.Broadcast()
 			}
 		}
-		atomic.AddInt32(&stats.udpConn, 1)
-		atomic.AddUint32(&stats.udpConnTotal, 1)
-		atomic.StoreInt64(&stats.deactivateAt, 0)
+		stats.udpConn.Add(1)
+		stats.udpConnTotal.Add(1)
+		stats.deactivateAt.Store(0)
 		defer func() {
-			if atomic.AddInt32(&stats.udpConn, -1)+atomic.LoadInt32(&stats.tcpConn) == 0 {
-				atomic.StoreInt64(&stats.deactivateAt, time.Now().Unix())
+			if stats.udpConn.Add(-1)+stats.tcpConn.Load() == 0 {
+				stats.deactivateAt.Store(time.Now().Unix())
 			}
 		}()
 		conn = &statsPacketConn{conn, &stats.uplink, &stats.downlink}
@@ -591,5 +594,5 @@ func (t *Tun2ray) newPacket(queue *writeQueue, source v2rayNet.Destination, dest
 	t.connectionsLock.Lock()
 	t.connections.Remove(elem)
 	t.connectionsLock.Unlock()
-	common.CloseIgnore(conn)
+	conn.Close()
 }

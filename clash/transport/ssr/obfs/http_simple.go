@@ -131,13 +131,16 @@ func (c *httpConn) Write(b []byte) (int, error) {
 		buf.WriteString("GET /")
 	}
 	packURLEncodedHeadData(buf, headData)
-	buf.WriteString(" HTTP/1.1\r\nHost: " + host)
+	buf.WriteString(" HTTP/1.1\r\nHost: ")
+	buf.WriteString(host)
 	if c.Port != 80 {
-		buf.WriteString(":" + strconv.Itoa(c.Port))
+		buf.WriteString(":")
+		buf.WriteString(strconv.Itoa(c.Port))
 	}
 	buf.WriteString("\r\n")
 	if len(body) > 0 {
-		buf.WriteString(body + "\r\n\r\n")
+		buf.WriteString(body)
+		buf.WriteString("\r\n\r\n")
 	} else {
 		buf.WriteString("User-Agent: ")
 		buf.WriteString(userAgent[rand.Intn(len(userAgent))])
@@ -156,7 +159,7 @@ func (c *httpConn) Write(b []byte) (int, error) {
 }
 
 func packURLEncodedHeadData(buf *bytes.Buffer, data []byte) {
-	for i := 0; i < len(data); i++ {
+	for i := range data {
 		buf.WriteByte('%')
 		buf.WriteByte(hextable[data[i]>>4])
 		buf.WriteByte(hextable[data[i]&0x0f])
@@ -165,7 +168,7 @@ func packURLEncodedHeadData(buf *bytes.Buffer, data []byte) {
 
 func packBoundary(buf *bytes.Buffer) {
 	buf.WriteString("Content-Type: multipart/form-data; boundary=")
-	for i := 0; i < 32; i++ {
+	for range 32 {
 		buf.WriteByte(charset[rand.Intn(62)])
 	}
 	buf.WriteString("\r\n")

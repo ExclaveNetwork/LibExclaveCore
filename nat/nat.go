@@ -33,9 +33,9 @@ import (
 	"github.com/exclavenetwork/libexclavecore/tun"
 )
 
-var _ tun.Tun = (*SystemTun)(nil)
+var _ tun.Tun = (*systemTun)(nil)
 
-type SystemTun struct {
+type systemTun struct {
 	dev          int32
 	mtu          int32
 	handler      tun.Handler
@@ -47,8 +47,8 @@ type SystemTun struct {
 	tcpForwarder *tcpForwarder
 }
 
-func New(dev, mtu int32, handler tun.Handler, addr4, addr6 netip.Addr, enableIPv6, discardICMP bool, discardIPv6 func() bool) (*SystemTun, error) {
-	t := &SystemTun{
+func New(dev, mtu int32, handler tun.Handler, addr4, addr6 netip.Addr, enableIPv6, discardICMP bool, discardIPv6 func() bool) (*systemTun, error) {
+	t := &systemTun{
 		dev:         dev,
 		mtu:         mtu,
 		handler:     handler,
@@ -67,7 +67,7 @@ func New(dev, mtu int32, handler tun.Handler, addr4, addr6 netip.Addr, enableIPv
 	return t, nil
 }
 
-func (t *SystemTun) dispatchLoop() {
+func (t *systemTun) dispatchLoop() {
 	cache := buf.NewWithSize(t.mtu)
 	defer func() {
 		cache.Release()
@@ -91,7 +91,7 @@ func (t *SystemTun) dispatchLoop() {
 	}
 }
 
-func (t *SystemTun) writeRawPacket(pkt *stack.PacketBuffer) tcpip.Error {
+func (t *systemTun) writeRawPacket(pkt *stack.PacketBuffer) tcpip.Error {
 	views := pkt.AsSlices()
 	iovecs := make([]unix.Iovec, len(views))
 	for i, v := range views {
@@ -103,14 +103,14 @@ func (t *SystemTun) writeRawPacket(pkt *stack.PacketBuffer) tcpip.Error {
 	return nil
 }
 
-func (t *SystemTun) writeBuffer(bytes []byte) tcpip.Error {
+func (t *systemTun) writeBuffer(bytes []byte) tcpip.Error {
 	if errno := rawfile.NonBlockingWrite(int(t.dev), bytes); errno != 0 {
 		return tcpip.TranslateErrno(errno)
 	}
 	return nil
 }
 
-func (t *SystemTun) deliverPacket(cache *buf.Buffer, packet []byte) bool {
+func (t *systemTun) deliverPacket(cache *buf.Buffer, packet []byte) bool {
 	switch header.IPVersion(packet) {
 	case header.IPv4Version:
 		ipHdr := header.IPv4(packet)
@@ -174,7 +174,7 @@ func (t *SystemTun) deliverPacket(cache *buf.Buffer, packet []byte) bool {
 	return false
 }
 
-func (t *SystemTun) Close() error {
+func (t *systemTun) Close() error {
 	t.tcpForwarder.Close()
 	return nil
 }

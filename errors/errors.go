@@ -40,14 +40,14 @@ type hasSeverity interface {
 
 // Error is an error object with underlying error.
 type Error struct {
-	pathObj  interface{}
-	prefix   []interface{}
-	message  []interface{}
+	pathObj  any
+	prefix   []any
+	message  []any
 	inner    error
 	severity log.Severity
 }
 
-func (err *Error) WithPathObj(obj interface{}) *Error {
+func (err *Error) WithPathObj(obj any) *Error {
 	err.pathObj = obj
 	return err
 }
@@ -170,7 +170,7 @@ type ExportOptionHolder struct {
 type ExportOption func(*ExportOptionHolder)
 
 // New returns a new error object with message formed from given arguments.
-func New(msg ...interface{}) *Error {
+func New(msg ...any) *Error {
 	return &Error{
 		message:  msg,
 		severity: log.Severity_Info,

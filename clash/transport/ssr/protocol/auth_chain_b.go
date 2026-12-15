@@ -60,7 +60,7 @@ func (a *authChainB) StreamConn(c net.Conn, iv []byte) net.Conn {
 	p.iv = iv
 	p.randDataLength = p.getRandLength
 	p.initDataSize()
-	return &Conn{Conn: c, Protocol: p}
+	return &conn{Conn: c, Protocol: p}
 }
 
 func (a *authChainB) initDataSize() {

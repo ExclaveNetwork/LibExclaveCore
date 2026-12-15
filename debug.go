@@ -20,8 +20,6 @@ package libexclavecore
 import (
 	"net/http"
 	_ "net/http/pprof"
-
-	"github.com/exclavenetwork/libexclavecore/common"
 )
 
 type DebugInstance struct {
@@ -39,5 +37,5 @@ func NewDebugInstance(addr string) *DebugInstance {
 }
 
 func (d *DebugInstance) Close() {
-	common.CloseIgnore(d.server)
+	d.server.Close()
 }

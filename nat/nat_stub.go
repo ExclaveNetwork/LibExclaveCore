@@ -27,15 +27,15 @@ import (
 
 //go:generate go run ../errorgen
 
-var _ tun.Tun = (*SystemTun)(nil)
+var _ tun.Tun = (*systemTun)(nil)
 
-type SystemTun struct {
+type systemTun struct {
 }
 
-func New(_, _ int32, _ tun.Handler, _, _ netip.Addr, _, _ bool, _ func() bool) (*SystemTun, error) {
+func New(_, _ int32, _ tun.Handler, _, _ netip.Addr, _, _ bool, _ func() bool) (*systemTun, error) {
 	panic("unsupported os")
 }
 
-func (t *SystemTun) Close() error {
+func (t *systemTun) Close() error {
 	panic("unsupported os")
 }

@@ -23,14 +23,14 @@ import (
 	"github.com/exclavenetwork/libexclavecore/clash/common/pool"
 )
 
-type Conn struct {
+type conn struct {
 	net.Conn
 	Protocol
 	decoded      bytes.Buffer
 	underDecoded bytes.Buffer
 }
 
-func (c *Conn) Read(b []byte) (int, error) {
+func (c *conn) Read(b []byte) (int, error) {
 	if c.decoded.Len() > 0 {
 		return c.decoded.Read(b)
 	}
@@ -50,7 +50,7 @@ func (c *Conn) Read(b []byte) (int, error) {
 	return n, nil
 }
 
-func (c *Conn) Write(b []byte) (int, error) {
+func (c *conn) Write(b []byte) (int, error) {
 	bLength := len(b)
 	buf := pool.GetBuffer()
 	defer pool.PutBuffer(buf)

@@ -114,6 +114,9 @@ func (t *SystemTun) deliverPacket(cache *buf.Buffer, packet []byte) bool {
 	switch header.IPVersion(packet) {
 	case header.IPv4Version:
 		ipHdr := header.IPv4(packet)
+		if !ipHdr.IsValid(len(packet)) {
+			return false
+		}
 		switch ipHdr.TransportProtocol() {
 		case header.TCPProtocolNumber:
 			t.tcpForwarder.processIPv4(ipHdr, ipHdr.Payload())
@@ -129,6 +132,9 @@ func (t *SystemTun) deliverPacket(cache *buf.Buffer, packet []byte) bool {
 		}
 	case header.IPv6Version:
 		ipHdr := header.IPv6(packet)
+		if !ipHdr.IsValid(len(packet)) {
+			return false
+		}
 		discardIPv6 := false
 		if t.discardIPv6 != nil {
 			discardIPv6 = t.discardIPv6()

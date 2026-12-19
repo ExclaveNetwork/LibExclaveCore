@@ -180,6 +180,7 @@ func NewTun2ray(config *TunConfig) (*Tun2ray, error) {
 	if config.DumpUID || config.TrafficStats || config.BlockedUIDs != nil {
 		t.uidDumper, err = inbound.GetUidDumper()
 		if err != nil {
+			t.Close()
 			return nil, err
 		}
 		t.selfUID = int32(os.Getuid())

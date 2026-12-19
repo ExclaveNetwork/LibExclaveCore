@@ -25,6 +25,7 @@ import (
 	"os"
 	"sync"
 
+	"golang.org/x/sys/unix"
 	"gvisor.dev/gvisor/pkg/tcpip"
 	"gvisor.dev/gvisor/pkg/tcpip/header"
 	"gvisor.dev/gvisor/pkg/tcpip/link/fdbased"
@@ -46,6 +47,7 @@ func init() {
 var _ tun.Tun = (*gVisor)(nil)
 
 type gVisor struct {
+	dev      int
 	endpoint stack.LinkEndpoint
 	stack    *stack.Stack
 	pcap     *pcapFileWrapper
@@ -54,14 +56,18 @@ type gVisor struct {
 const defaultNIC tcpip.NICID = 0x01
 
 func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, discardICMP bool, discardIPv6 func() bool) (*gVisor, error) {
+	fd, err := unix.Dup(int(dev))
+	if err != nil {
+		return nil, err
+	}
 	var endpoint stack.LinkEndpoint
-	var err error
 	endpoint, err = fdbased.New(&fdbased.Options{
-		FDs:               []int{int(dev)},
+		FDs:               []int{fd},
 		MTU:               uint32(mtu),
 		RXChecksumOffload: true,
 	})
 	if err != nil {
+		unix.Close(fd)
 		return nil, err
 	}
 	var pcap *pcapFileWrapper
@@ -69,6 +75,7 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 		pcap = &pcapFileWrapper{file: pcapFile}
 		endpoint, err = sniffer.NewWithWriter(endpoint, pcap, math.MaxUint32)
 		if err != nil {
+			unix.Close(fd)
 			return nil, err
 		}
 	}
@@ -164,15 +171,19 @@ func New(dev, mtu int32, handler tun.Handler, pcapFile *os.File, enableIPv6, dis
 	}
 
 	if err := s.CreateNIC(defaultNIC, endpoint); err != nil {
+		unix.Close(fd)
 		return nil, errors.New(err.String())
 	}
 	if err := s.SetSpoofing(defaultNIC, true); err != nil {
+		unix.Close(fd)
 		return nil, errors.New(err.String())
 	}
 	if err := s.SetPromiscuousMode(defaultNIC, true); err != nil {
+		unix.Close(fd)
 		return nil, errors.New(err.String())
 	}
 	return &gVisor{
+		dev:      fd,
 		endpoint: endpoint,
 		stack:    s,
 		pcap:     pcap,
@@ -185,6 +196,7 @@ func (t *gVisor) Close() error {
 	for _, endpoint := range t.stack.CleanupEndpoints() {
 		endpoint.Abort()
 	}
+	unix.Close(t.dev)
 	if t.pcap != nil {
 		t.pcap.close()
 	}

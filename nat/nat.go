@@ -36,7 +36,7 @@ import (
 var _ tun.Tun = (*systemTun)(nil)
 
 type systemTun struct {
-	dev          int32
+	dev          int
 	mtu          int32
 	handler      tun.Handler
 	addr4        netip.Addr
@@ -48,8 +48,12 @@ type systemTun struct {
 }
 
 func New(dev, mtu int32, handler tun.Handler, addr4, addr6 netip.Addr, enableIPv6, discardICMP bool, discardIPv6 func() bool) (*systemTun, error) {
+	fd, err := unix.Dup(int(dev))
+	if err != nil {
+		return nil, err
+	}
 	t := &systemTun{
-		dev:         dev,
+		dev:         fd,
 		mtu:         mtu,
 		handler:     handler,
 		addr4:       addr4,
@@ -60,6 +64,7 @@ func New(dev, mtu int32, handler tun.Handler, addr4, addr6 netip.Addr, enableIPv
 	}
 	tcpForwarder, err := newTCPForwarder(t)
 	if err != nil {
+		unix.Close(fd)
 		return nil, err
 	}
 	t.tcpForwarder = tcpForwarder
@@ -73,9 +78,7 @@ func (t *systemTun) dispatchLoop() {
 		cache.Release()
 	}()
 	data := cache.Extend(cache.Cap())
-
 	device := os.NewFile(uintptr(t.dev), "tun")
-
 	for {
 		n, err := device.Read(data)
 		if err != nil {
@@ -83,8 +86,7 @@ func (t *systemTun) dispatchLoop() {
 		}
 		cache.Clear()
 		cache.Resize(0, int32(n))
-		packet := data[:n]
-		if t.deliverPacket(cache, packet) {
+		if t.deliverPacket(cache, data[:n]) {
 			cache = buf.NewWithSize(t.mtu)
 			data = cache.Extend(cache.Cap())
 		}
@@ -176,5 +178,6 @@ func (t *systemTun) deliverPacket(cache *buf.Buffer, packet []byte) bool {
 
 func (t *systemTun) Close() error {
 	t.tcpForwarder.Close()
+	unix.Close(t.dev)
 	return nil
 }

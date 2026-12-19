@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	filippo.io/age v1.4.0
-	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261218142344-8012410c2df6
+	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261219065033-fe91aa93b86e
 	github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98
 	github.com/golang/protobuf v1.5.4
 	github.com/quic-go/quic-go v0.66.0
@@ -47,8 +47,8 @@ require (
 	github.com/refraction-networking/utls v1.8.3-0.20261118233537-360383f893fb // indirect
 	github.com/riobard/go-bloom v0.0.0-20200614022211-cdc8013cb5b3 // indirect
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1 // indirect
-	github.com/sagernet/sing v0.9.7-0.20261215065026-5380e42d66c5 // indirect
-	github.com/sagernet/sing-mux v0.3.10-0.20261130041420-bc4e03cf6f04 // indirect
+	github.com/sagernet/sing v0.9.7-0.20261215065025-7151e5119da6 // indirect
+	github.com/sagernet/sing-mux v0.3.10-0.20261218213852-cea218a74cf3 // indirect
 	github.com/sagernet/sing-quic v0.7.2-0.20261207120018-a512d1004402 // indirect
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261213145502-4f499931b16e // indirect
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6 // indirect
@@ -62,7 +62,7 @@ require (
 	github.com/xtaci/xlib-go v1.0.8 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb // indirect
-	golang.org/x/exp v0.0.0-20261217223541-e6460879a3b2 // indirect
+	golang.org/x/exp v0.0.0-20261218190411-d2ce13eaf1d9 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect

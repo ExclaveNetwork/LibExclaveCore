@@ -4,10 +4,10 @@ go 1.27.4
 
 require (
 	filippo.io/age v1.4.0
-	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261219065033-fe91aa93b86e
+	github.com/exclavenetwork/exclave-core/v5 v5.50.1-0.20261220111056-3e4ea7bbfda7
 	github.com/exclavenetwork/go-stun v0.1.7-0.20261116063833-c0f093f1db98
 	github.com/golang/protobuf v1.5.4
-	github.com/quic-go/quic-go v0.66.0
+	github.com/quic-go/quic-go v0.67.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/mobile v0.0.0-20261210021432-8278c22f72ca
 	golang.org/x/sys v0.51.0
@@ -28,7 +28,7 @@ require (
 	github.com/exclavenetwork/hysteria/extras/v2 v2.14.1-1 // indirect
 	github.com/exclavenetwork/reality v0.0.0-20261216062633-b7cde70246ae // indirect
 	github.com/exclavenetwork/sing-juicity v0.3.3 // indirect
-	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261210203319-0e16fb9af0fd // indirect
+	github.com/exclavenetwork/sing-shadowquic v0.0.0-20261220052938-ac2b5ab70bd1 // indirect
 	github.com/gofrs/uuid/v5 v5.5.1 // indirect
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259 // indirect
 	github.com/google/btree v1.1.3 // indirect
@@ -49,7 +49,7 @@ require (
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1 // indirect
 	github.com/sagernet/sing v0.9.7-0.20261215065025-7151e5119da6 // indirect
 	github.com/sagernet/sing-mux v0.3.10-0.20261218213852-cea218a74cf3 // indirect
-	github.com/sagernet/sing-quic v0.7.2-0.20261207120018-a512d1004402 // indirect
+	github.com/sagernet/sing-quic v0.7.2-0.20261220001257-19a78b86559f // indirect
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261213145502-4f499931b16e // indirect
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6 // indirect
 	github.com/sagernet/sing-snell v0.0.0-20261130040758-408285b2f496 // indirect

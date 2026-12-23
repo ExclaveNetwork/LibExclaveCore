@@ -20,7 +20,9 @@ package libexclavecore
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -35,7 +37,8 @@ import (
 )
 
 type HTTPClient interface {
-	AllowInsecure()
+	InsecureSkipVerify()
+	PinCertificateSha256(value string) error
 	UseUDS(path string)
 	KeepAlive()
 	NewRequest() HTTPRequest
@@ -80,8 +83,24 @@ func NewHttpClient() HTTPClient {
 	return client
 }
 
-func (c *httpClient) AllowInsecure() {
+func (c *httpClient) InsecureSkipVerify() {
 	c.tls.InsecureSkipVerify = true
+}
+
+func (c *httpClient) PinCertificateSha256(value string) error {
+	b, err := hex.DecodeString(value)
+	if err != nil {
+		return err
+	}
+	// This will not work if the http client is reused for multiple hosts.
+	c.tls.VerifyConnection = func(state tls.ConnectionState) error {
+		if hash := sha256.Sum256(state.PeerCertificates[0].Raw); bytes.Equal(b, hash[:]) {
+			return nil
+		} else {
+			return errors.New("pinned certificate sha256 mismatch, expected: " + hex.EncodeToString(b) + ", actual: " + hex.EncodeToString(hash[:]))
+		}
+	}
+	return nil
 }
 
 func (c *httpClient) UseUDS(path string) {

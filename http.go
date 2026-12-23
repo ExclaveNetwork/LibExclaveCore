@@ -35,7 +35,6 @@ import (
 )
 
 type HTTPClient interface {
-	RestrictedTLS()
 	AllowInsecure()
 	UseUDS(path string)
 	KeepAlive()
@@ -81,13 +80,6 @@ func NewHttpClient() HTTPClient {
 	return client
 }
 
-func (c *httpClient) RestrictedTLS() {
-	c.tls.MinVersion = tls.VersionTLS13
-}
-
-// AllowInsecure disables TLS certificate verification.
-// Intended for servers using self-signed certificates, equivalent to
-// accepting the browser warning for an insecure connection.
 func (c *httpClient) AllowInsecure() {
 	c.tls.InsecureSkipVerify = true
 }
@@ -114,7 +106,7 @@ func (c *httpClient) KeepAlive() {
 func (c *httpClient) NewRequest() HTTPRequest {
 	req := &httpRequest{httpClient: c}
 	req.request = http.Request{
-		Method: "GET",
+		Method: http.MethodGet,
 		Header: http.Header{},
 	}
 	return req

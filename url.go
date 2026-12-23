@@ -47,10 +47,6 @@ type URL interface {
 	GetRawHost() string
 	GetPath() string
 	SetPath(path string)
-	GetRawPath() string
-	SetRawPath(rawPath string) error
-	GetRawQuery() string
-	SetRawQuery(rawPath string)
 	CountQueryParameters() int
 	HasQueryParameter(key string) bool
 	CountQueryParameter(key string) int
@@ -62,8 +58,6 @@ type URL interface {
 	QueryParameters() *QueryParameters
 	GetFragment() string
 	SetFragment(fragment string)
-	GetRawFragment() string
-	SetRawFragment(rawFragment string) error
 	GetString() string
 }
 
@@ -73,32 +67,17 @@ type netURL struct {
 	*url.URL
 }
 
-func NewURL(scheme string) URL {
+func NewURL() URL {
 	return &netURL{
-		URL: &url.URL{
-			Scheme: scheme,
-		},
+		URL: &url.URL{},
 	}
 }
-
-//go:linkname setFragment net/url.(*URL).setFragment
-func setFragment(u *url.URL, fragment string) error
-
-//go:linkname setPath net/url.(*URL).setPath
-func setPath(u *url.URL, fragment string) error
 
 func ParseURL(rawURL string) (URL, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, err
 	}
-	/*if strings.Contains(u.Hostname(), ":") && !IsIPv6(u.Hostname()) {
-		// https://github.com/golang/go/issues/75223
-		// https://github.com/golang/go/issues/75859
-		// https://github.com/golang/go/issues/78077
-		// https://github.com/golang/go/issues/78945
-		return nil, errors.New("non-IPv6 hostname contains colons")
-	}*/
 	return &netURL{URL: u}, nil
 }
 
@@ -234,18 +213,6 @@ func (u *netURL) GetRawPath() string {
 	return u.Path
 }
 
-func (u *netURL) SetRawPath(rawPath string) error {
-	return setPath(u.URL, rawPath)
-}
-
-func (u *netURL) GetRawQuery() string {
-	return u.RawQuery
-}
-
-func (u *netURL) SetRawQuery(rawQuery string) {
-	u.RawQuery = rawQuery
-}
-
 func (u *netURL) CountQueryParameters() int {
 	return len(u.Query())
 }
@@ -331,17 +298,6 @@ func (u *netURL) SetFragment(fragment string) {
 }
 
 func (u *netURL) GetFragment() string {
-	return u.Fragment
-}
-
-func (u *netURL) SetRawFragment(rawFragment string) error {
-	return setFragment(u.URL, rawFragment)
-}
-
-func (u *netURL) GetRawFragment() string {
-	if len(u.RawFragment) > 0 {
-		return u.RawFragment
-	}
 	return u.Fragment
 }
 

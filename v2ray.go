@@ -40,6 +40,7 @@ import (
 	"github.com/exclavenetwork/exclave-core/v5/features/dns"
 	"github.com/exclavenetwork/exclave-core/v5/features/dns/localdns"
 	"github.com/exclavenetwork/exclave-core/v5/features/extension"
+	"github.com/exclavenetwork/exclave-core/v5/features/policy"
 	"github.com/exclavenetwork/exclave-core/v5/features/routing"
 	"github.com/exclavenetwork/exclave-core/v5/features/stats"
 	"github.com/exclavenetwork/exclave-core/v5/infra/conf/serial"
@@ -83,13 +84,14 @@ func (p *protector) Protect(fd int32) bool {
 }
 
 type V2RayInstance struct {
-	started      bool
-	closed       bool
-	core         *core.Instance
-	dispatcher   routing.Dispatcher
-	statsManager stats.Manager
-	observatory  features.TaggedFeatures
-	resolver     func(domain string) ([]net.IP, error)
+	started       bool
+	closed        bool
+	core          *core.Instance
+	dispatcher    routing.Dispatcher
+	statsManager  stats.Manager
+	policyManager policy.Manager
+	observatory   features.TaggedFeatures
+	resolver      func(domain string) ([]net.IP, error)
 }
 
 func (instance *V2RayInstance) WithLocalResolver(localResolver LocalResolver) {
@@ -179,6 +181,7 @@ func (instance *V2RayInstance) LoadConfig(content string) error {
 	}
 	instance.dispatcher = instance.core.GetFeature(routing.DispatcherType()).(routing.Dispatcher)
 	instance.statsManager = instance.core.GetFeature(stats.ManagerType()).(stats.Manager)
+	instance.policyManager = instance.core.GetFeature(policy.ManagerType()).(policy.Manager)
 	if observatory := instance.core.GetFeature(extension.ObservatoryType()); observatory != nil {
 		instance.observatory = observatory.(features.TaggedFeatures)
 	}
@@ -290,7 +293,7 @@ type dispatcherConn struct {
 }
 
 func (c *dispatcherConn) handleInput() {
-	defer c.Close()
+	defer c.timer.SetTimeout(0)
 	for {
 		select {
 		case <-c.ctx.Done():

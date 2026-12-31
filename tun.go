@@ -35,6 +35,7 @@ import (
 	v2log "github.com/exclavenetwork/exclave-core/v5/common/log"
 	v2rayNet "github.com/exclavenetwork/exclave-core/v5/common/net"
 	"github.com/exclavenetwork/exclave-core/v5/common/session"
+	"github.com/exclavenetwork/exclave-core/v5/common/signal"
 	"github.com/exclavenetwork/exclave-core/v5/common/task"
 	"github.com/exclavenetwork/exclave-core/v5/transport/internet"
 	"github.com/exclavenetwork/libexclavecore/errors"
@@ -338,6 +339,10 @@ func (t *Tun2ray) NewConnection(source v2rayNet.Destination, destination v2rayNe
 		Status: v2log.AccessAccepted,
 	})
 
+	timeout := t.v2ray.policyManager.ForLevel(0).Timeouts.GetIdleByNetwork(v2rayNet.Network_TCP)
+	timer := signal.CancelAfterInactivity(ctx, cancel, timeout)
+	defer timer.SetTimeout(0)
+
 	proxyConn, err := t.v2ray.dial(ctx, destination)
 	if err != nil {
 		newError(err).AtError().WriteToLog(errors.ExportIDToError(ctx))
@@ -345,11 +350,9 @@ func (t *Tun2ray) NewConnection(source v2rayNet.Destination, destination v2rayNe
 		return
 	}
 	_ = task.Run(ctx, func() error {
-		_ = buf.Copy(buf.NewReader(conn), buf.NewWriter(proxyConn))
-		return io.EOF
+		return buf.Copy(buf.NewReader(conn), buf.NewWriter(proxyConn), buf.UpdateActivity(timer))
 	}, func() error {
-		_ = buf.Copy(buf.NewReader(proxyConn), buf.NewWriter(conn))
-		return io.EOF
+		return buf.Copy(buf.NewReader(proxyConn), buf.NewWriter(conn), buf.UpdateActivity(timer))
 	})
 
 	t.connectionsLock.Lock()
@@ -502,7 +505,8 @@ func (t *Tun2ray) newPacket(queue *writeQueue, source v2rayNet.Destination, dest
 	elem := t.connections.PushBack(cancel)
 	t.connectionsLock.Unlock()
 
-	conn, err := t.v2ray.dialUDP(ctx, destination, time.Second*300)
+	timeout := t.v2ray.policyManager.ForLevel(0).Timeouts.GetIdleByNetwork(v2rayNet.Network_UDP)
+	conn, err := t.v2ray.dialUDP(ctx, destination, timeout)
 	if err != nil {
 		newError(err).AtError().WriteToLog(errors.ExportIDToError(ctx))
 		t.udpTableMu.Lock()

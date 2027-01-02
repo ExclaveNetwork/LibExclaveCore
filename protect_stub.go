@@ -27,6 +27,6 @@ func protectServer(path string, protector Protector) io.Closer {
 	panic("unsupported os")
 }
 
-func protect(path string, fd uintptr) error {
+func protect(path string, fd int) error {
 	panic("unsupported os")
 }

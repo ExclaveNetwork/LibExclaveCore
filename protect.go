@@ -24,7 +24,6 @@ import (
 	"io"
 	"net"
 	"os"
-	"strconv"
 
 	"golang.org/x/sys/unix"
 )
@@ -34,67 +33,69 @@ const (
 	protectSuccess
 )
 
-func getOneFd(socketFd int) (int, error) {
-	buf := make([]byte, unix.CmsgSpace(4))
-	_, _, _, _, err := unix.Recvmsg(socketFd, nil, buf, 0)
+func handleClientConn(conn *net.UnixConn, protector Protector) {
+	defer conn.Close()
+	b := make([]byte, 1)
+	oob := make([]byte, unix.CmsgSpace(4))
+	n, oobn, flags, _, err := conn.ReadMsgUnix(b, oob)
+	if err != nil || n != 1 || flags&unix.MSG_CTRUNC != 0 {
+		return
+	}
+	messages, err := unix.ParseSocketControlMessage(oob[:oobn])
 	if err != nil {
-		return 0, err
+		return
 	}
-	msgs, _ := unix.ParseSocketControlMessage(buf)
-
-	if len(msgs) != 1 {
-		return 0, errors.New("invalid msgs count: " + strconv.Itoa(len(msgs)))
+	if len(messages) != 1 {
+		for _, message := range messages {
+			rights, err := unix.ParseUnixRights(&message)
+			if err != nil {
+				continue
+			}
+			for _, right := range rights {
+				unix.Close(right)
+			}
+		}
+		return
 	}
-	fds, _ := unix.ParseUnixRights(&msgs[0])
-	if len(fds) != 1 {
-		return 0, errors.New("invalid fds count: " + strconv.Itoa(len(fds)))
+	rights, err := unix.ParseUnixRights(&messages[0])
+	if err != nil {
+		return
 	}
-	return fds[0], nil
+	if len(rights) != 1 {
+		for _, right := range rights {
+			unix.Close(right)
+		}
+		return
+	}
+	fd := rights[0]
+	if protector.Protect(int32(fd)) {
+		conn.Write([]byte{protectSuccess})
+	} else {
+		conn.Write([]byte{protectFailed})
+	}
+	unix.Close(fd)
 }
 
 func protectServer(path string, protector Protector) io.Closer {
-	_ = os.Remove(path)
-	l, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	os.Remove(path)
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
 	if err != nil {
 		return nil
 	}
-	_ = os.Chmod(path, 0o777)
+	os.Chmod(path, 0o777)
 	go func() {
 		for {
-			conn, err := l.Accept()
+			conn, err := listener.AcceptUnix()
 			if err != nil {
 				return
 			}
-			go func(conn *net.UnixConn) {
-				defer conn.Close()
-				rawConn, err := conn.SyscallConn()
-				if err != nil {
-					return
-				}
-				var (
-					connFd int
-					recvFd int
-				)
-				err = rawConn.Control(func(fd uintptr) {
-					connFd = int(fd)
-					recvFd, err = getOneFd(connFd)
-				})
-				if err != nil {
-					return
-				}
-				defer unix.Close(connFd)
-				if !protector.Protect(int32(recvFd)) {
-					_, _ = conn.Write([]byte{protectFailed})
-					return
-				}
-				_, _ = conn.Write([]byte{protectSuccess})
-			}(conn.(*net.UnixConn))
+			go handleClientConn(conn, protector)
 		}
 	}()
-	return l
+	return listener
 }
 
-func protect(path string, fd uintptr) error {
+func protect(path string, fd int) error {
 	socketFd, err := unix.Socket(unix.AF_UNIX, unix.SOCK_STREAM, 0)
 	if err != nil {
 		return err
@@ -104,7 +105,7 @@ func protect(path string, fd uintptr) error {
 		return err
 	}
 	msg := []byte{protectSuccess}
-	if err := unix.Sendmsg(socketFd, msg, unix.UnixRights(int(fd)), nil, 0); err != nil {
+	if err := unix.Sendmsg(socketFd, msg, unix.UnixRights(fd), nil, 0); err != nil {
 		return err
 	}
 	n, err := unix.Read(socketFd, msg)

@@ -75,7 +75,7 @@ type protector struct {
 }
 
 func (p *protector) Protect(fd int32) bool {
-	err := protect(p.path, uintptr(fd))
+	err := protect(p.path, int(fd))
 	if err != nil {
 		newError("protect failed").Base(err).AtError().WriteToLog()
 		return false
